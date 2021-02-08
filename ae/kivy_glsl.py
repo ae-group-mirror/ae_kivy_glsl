@@ -5,6 +5,9 @@ add glsl renderers/shaders to your kivy widget
 This ae namespace portion provides the mixin class :class:`ShadersMixin` that can be combined with
 any Kivy widget/layout for to display GLSL-/shader-based graphics, gradients and animations.
 
+Additionally some :ref:`built-in shaders` are integrated into this portion. More shader examples can be found in
+the glsl sub-folder of the `GlslTester <https://github.com/AndiEcker/glsl_tester>`_ demo application.
+
 
 usage of ShadersMixin class
 ---------------------------
@@ -13,6 +16,7 @@ For to add the :class:`ShadersMixin` mixin class to a Kivy widget in your python
 specify it in the declaration of your widget class. The following example is extending Kivy's
 :class:`~kivy.uix.boxlayout.BoxLayout` layout with a shader::
 
+    from kivy.uix.boxlayout import BoxLayout
     from ae.kivy_glsl import ShadersMixin
 
     class MyBoxLayoutWithShader(ShadersMixin, BoxLayout):
@@ -28,16 +32,18 @@ For to activate a shader call the :meth:`ShadersMixin.add_renderer` method::
     renderer_index = widget_instance.add_renderer()
 
 
-By default :meth:`~ShadersMixin.add_renderer` is using the built-in plasma hearts shader, provided by this portion.
-The next example is instead using the built-in touch wave shader::
+By default :meth:`~ShadersMixin.add_renderer` is using the built-in
+:data:`plasma hearts shader <plasma_hearts_shader_code>`, provided by this portion. The next example is instead using
+the built-in :data:`touch wave shader <touch_wave_shader_code>`::
 
     from ae.kivy_glsl import touch_wave_shader_code
 
     widget_instance.add_renderer(shader_code=touch_wave_shader_code)
 
 
-Alternatively you can use your own shader code by passing the code block as a string to the
-`paramref:`~ShadersMixin.add_renderer.shader_code` argument of the method :meth:`~ShadersMixin.add_renderer`.
+Alternatively you can use your own shader code by specifying it on call of the method :meth:`~ShadersMixin.add_renderer`
+either as code block string to the `paramref:`~ShadersMixin.add_renderer.shader_code` argument or as file name to the
+`paramref:`~ShadersMixin.add_renderer.shader_file` argument.
 
 Animation shaders like the built-in touch wave and plasma hearts shaders need to be refreshed by a timer.
 The refreshing frequency can be specified via the :paramref:`~ShadersMixin.add_renderer.update_freq` parameter.
@@ -46,14 +52,19 @@ For to disable the automatic creation of a timer event pass a zero value to this
 .. hint::
     The demo apps `ComPartY <https://gitlab.com/ae-group/comparty>`_ and
     `GlslTester <https://github.com/AndiEcker/glsl_tester>`_ are disabling the automatic timer event
-    for each shader and using instead one app internal timer event for to update all active shaders.
+    for each shader and using instead a Kivy clock timer for to update the frames of all active shaders.
 
 
-You can activate multiple shaders for the same widget. An assignment of the return value of
-:meth:`~ShadersMixin.add_renderer` renderer_index is only needed if you later want to deactivate the shader with the
-:meth:`~ShadersMixin.del_renderer` method::
+Store the return value of :meth:`~ShadersMixin.add_renderer` renderer_index if you later want to deactivate the shader
+with the :meth:`~ShadersMixin.del_renderer` method::
 
     widget_instance.del_renderer(renderer_index)
+
+
+.. note::
+    You can activate multiple shaders for the same widget. The visibility and intensity of each shader depends then on
+    the implementation of the shader codes and the values of the input arguments (especially `alpha` and `tex_col_mix`)
+    for each shader (see parameter :paramref:`~ShadersMixin.add_renderer.glsl_dyn_args`).
 
 
 built-in shaders
@@ -69,11 +80,11 @@ The animated :data:`plasma hearts shader <plasma_hearts_shader_code>` is inspire
 https://github.com/kivy/kivy/blob/master/examples/shader/plasma.py.
 
 .. hint::
-    The `ComPartY <https://gitlab.com/ae-group/comparty>`_ app is demonstrating the usage of this portion
-    by implementing into its root widget all the built-in shaders of this portion.
+    The `GlslTester <https://github.com/AndiEcker/glsl_tester>`_ and `ComPartY <https://gitlab.com/ae-group/comparty>`_
+    applications are demonstrating the usage of this portion.
 
-The literals of the shader code got converted into constants following the
-recommendations from https://stackoverflow.com/questions/20936086.
+The literals of the built-in shaders got converted into constants, following the recommendations given in the accepted
+answer of `this SO question <https://stackoverflow.com/questions/20936086>`_.
 """
 from functools import partial
 from typing import Any, Dict, Iterable, List, Optional
@@ -86,14 +97,20 @@ from kivy.graphics.vertex_instructions import Rectangle         # type: ignore #
 from ae.base import UNSET, os_platform                          # type: ignore
 
 
-__version__ = '0.1.2'
+__version__ = '0.1.3'
 
 
 RendererType = Dict[str, Any]       #: used for to store renderer
 
+# on some Android devices this and the touch wave shader are crashing (in vbo.so and w/o Python traceback - see also
+# `this Kivy issues <https://github.com/kivy/kivy/issues/6627>`_) if the texture of the widget (or of the last shader)
+# gets not fetched (w/ texture2D(texture0, tex_coord0)).
+ANDROID_PATCH = '''\
+  vec4 tex = texture2D(texture0, tex_coord0);
+''' if os_platform == 'android' else ''''''
 
-# ?!?!? very strange crash of this and the touch wave shader only on 'android' - which does not happen if the following
-# .. line gets executed in the shader code: vec4 tex = texture2D(texture0, tex_coord0);
+# --- BUILT-IN SHADERS
+
 circled_alpha_shader_code = '''
 $HEADER$
 
@@ -105,9 +122,7 @@ uniform vec4 tint_ink;
 void main(void)
 {
   vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy;
-''' + ('''\
-  vec4 tex = texture2D(texture0, tex_coord0);
-''' if os_platform == 'android' else '''''') + '''\
+''' + ANDROID_PATCH + '''\
   float len = length(pix_pos - center_pos);
   float dis = len / max(pix_pos.x, max(pix_pos.y, max(resolution.x - pix_pos.x, resolution.y - pix_pos.y)));
   gl_FragColor = vec4(tint_ink.rgb, dis * alpha);
@@ -131,9 +146,7 @@ const float ONE = 0.99999;
 void main(void)
 {
   vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy;
-''' + ('''\
-  vec4 tex = texture2D(texture0, tex_coord0);
-''' if os_platform == 'android' else '''''') + '''\
+''' + ANDROID_PATCH + '''\
   float len = length(pix_pos - center_pos);
   float col_comp = (sin(len / TEN - time * TEN) + ONE) / TEN;
   float dis = len / (TWO * max(resolution.x, resolution.y));
@@ -201,8 +214,8 @@ class ShadersMixin:
         """ create new render context canvas and add it.
 
         :param add_to:          canvas or existing render context to add the new render context to. If not passed then
-                                the before canvas of the widget instance mixed-into will be used if exists. If the
-                                before canvas does not exist then the new render context will be set as a normal canvas.
+                                the canvas of the widget instance mixed-into will be used if exists. If the
+                                canvas does not exist then the new render context will be set as a normal canvas.
                                 By passing an already existing render context (e.g. self.renderers[-1]['render_ctx'])
                                 then the new render context will be added to the passed one - in this case the new
                                 render context will also get invisible if you delete the passed render context.
@@ -218,11 +231,12 @@ class ShadersMixin:
                                 code. The built-in shaders (provided by this module) providing the following glsl
                                 input variables:
 
-                                * `'alpha'`: opacity (0.0 - 1.0).
-                                * `'center_pos'`: center position in Window coordinates.
-                                * `'contrast'`: color contrast (0.0 - 1.0).
-                                * `'resolution'`: size tuple of width and height in Window coordinates.
-                                * `'tex_col_mix'`: factor (0.0 - 1.0) for to mix the kivy input texture
+                                * `'alpha'`: opacity (float, 0.0 - 1.0).
+                                * `'center_pos'`: center position in Window coordinates (tuple(float, float)).
+                                * `'contrast'`: color contrast (float, 0.0 - 1.0).
+                                * `'mouse'`: mouse pointer position in Window coordinates (tuple(float, float)).
+                                * `'resolution'`: width and height in Window coordinates (tuple(float, float)).
+                                * `'tex_col_mix'`: factor (float, 0.0 - 1.0) for to mix the kivy input texture
                                    and the calculated color. A value of 1.0 will only show the shader color,
                                    whereas 0.0 will result in the color of the input texture (uniform texture0).
                                 * `'tint_ink'`: tint color with color parts in the range 0.0 till 1.0.
@@ -230,14 +244,14 @@ class ShadersMixin:
                                    specified as constant (non-dynamic) value then you have to call the
                                    :meth:`.next_tick` method for to increment the timer for this shader/renderer.
 
-                                For to provide a dynamic/current value, the value of this dict has to be a callable,
-                                which will be called without arguments and the return value will be passed into
+                                Pass a callable for to provide a dynamic/current value, which will be called on
+                                each rendering frame without arguments and the return value will be passed into
                                 the glsl shader.
 
                                 .. note::
-                                    Passing a `int` value to a `float` variable or vector gets interpreted as `0.0`.
+                                    Don't pass `int` values because some renderer will interpret them as `0.0`.
 
-        :return:                index of the created/added render context.
+        :return:                index (id) of the created/added render context.
         """
         # ensure window render context
         # noinspection PyUnresolvedReferences
@@ -279,14 +293,15 @@ class ShadersMixin:
             self.renderers = list()     # create attribute on this instance (leave class attribute untouched emtpy list)
 
         if add_to is None and self.canvas is not None:
-            add_to = self.canvas.before
+            add_to = self.canvas
         if add_to is None:
             self.canvas = ren_ctx
         else:
             add_to.add(ren_ctx)
 
-        renderer = dict(added_to=add_to, deleted=False, render_ctx=ren_ctx, rectangle=rectangle, start_time=start_time,
-                        update_freq=update_freq, glsl_dyn_args=glsl_dyn_args)
+        renderer = dict(added_to=add_to, deleted=False, render_ctx=ren_ctx, rectangle=rectangle,
+                        shader_code=shader_code, shader_file=shader_file,
+                        start_time=start_time, update_freq=update_freq, glsl_dyn_args=glsl_dyn_args)
         self.renderers.append(renderer)
 
         if update_freq:
@@ -303,19 +318,19 @@ class ShadersMixin:
         if renderer_idx < 0 or not self.renderers or renderer_idx >= len(self.renderers):
             return              # ignore if app disabled rendering for too slow devices or on duplicate render deletion
 
+        renderer = self.renderers[renderer_idx]
+        renderer['deleted'] = True
+        self.reset_timers(remove_deleted=True)
         if renderer_idx == len(self.renderers) - 1:
             renderer = self.renderers.pop(renderer_idx)
             while self.renderers and self.renderers[-1]['deleted']:
                 self.renderers.pop(-1)
-        else:
-            renderer = self.renderers[renderer_idx]
-            renderer['deleted'] = True
 
         added_to = renderer['added_to']
         if added_to:
             added_to.remove(renderer['render_ctx'])
         else:
-            self.canvas = None  # ?!?!?
+            self.canvas = None
 
     def next_tick(self, increment: float = 1 / 30.):
         """ increment glsl `time` input argument if renderers get updated manually/explicitly by the app.
@@ -354,16 +369,17 @@ class ShadersMixin:
         if callable(start_time):
             start_time = start_time()
 
-        # first set defaults then overwrite with user parameters
-        ren_ctx['alpha'] = float(renderer.get('alpha', 0.69))
-        ren_ctx['contrast'] = float(renderer.get('contrast', 0.69))
+        # first set the defaults for glsl fragment shader input args (uniforms)
+        glsl_kwargs = renderer['glsl_dyn_args']
+        ren_ctx['alpha'] = 0.99
+        ren_ctx['contrast'] = 0.69
         ren_ctx['resolution'] = list(map(float, self.size))
-        ren_ctx['tex_col_mix'] = float(renderer.get('tex_col_mix', 0.69))
-        if not callable(renderer.get('time')):
+        ren_ctx['tex_col_mix'] = 0.69
+        if not callable(glsl_kwargs.get('time')):
             ren_ctx['time'] = Clock.get_boottime() - start_time
 
-        # then overwrite glsl arguments with dynamic user values
-        for key, val in renderer['glsl_dyn_args'].items():
+        # .. then overwrite glsl arguments with dynamic user values
+        for key, val in glsl_kwargs.items():
             ren_ctx[key] = val() if callable(val) else val
 
     def refresh_renderers(self):
@@ -371,13 +387,17 @@ class ShadersMixin:
         for renderer in self.renderers:
             self.refresh_renderer(renderer)
 
-    def reset_timers(self):
-        """ first unschedule (if created) then reschedule the timers of all active renderers of this instance. """
+    def reset_timers(self, remove_deleted: bool = False):
+        """ unschedule (if created) and reschedule (if only_remove_deleted=False) active timers of this instance.
+
+        :param remove_deleted:  pass True to only remove deleted times (all active shaders will keep their old timer).
+        """
         for idx, renderer in enumerate(self.renderers):
-            if not renderer['deleted']:
-                update_freq = renderer['update_freq']
-                if update_freq and 'timer' in renderer:
-                    Clock.unschedule(renderer['timer'])
+            update_freq = renderer['update_freq']
+            deleted = renderer['deleted']
+            if update_freq and 'timer' in renderer and (deleted or not remove_deleted):
+                Clock.unschedule(renderer['timer'])
+                if not deleted:
                     renderer['timer'] = Clock.schedule_interval(partial(self._refresh_glsl, idx), 1 / update_freq)
 
 
