@@ -33,12 +33,12 @@ For to activate a shader call the :meth:`ShadersMixin.add_renderer` method::
 
 
 By default :meth:`~ShadersMixin.add_renderer` is using the built-in
-:data:`plasma hearts shader <plasma_hearts_shader_code>`, provided by this portion. The next example is instead using
-the built-in :data:`touch wave shader <touch_wave_shader_code>`::
+:data:`plasma hearts shader <PLASMA_HEARTS_SHADER_CODE>`, provided by this portion. The next example is instead using
+the built-in :data:`touch wave shader <TOUCH_WAVE_SHADER_CODE>`::
 
-    from ae.kivy_glsl import touch_wave_shader_code
+    from ae.kivy_glsl import BUILT_IN_SHADERS
 
-    widget_instance.add_renderer(shader_code=touch_wave_shader_code)
+    widget_instance.add_renderer(shader_code=BUILT_IN_SHADERS['touch_wave'])
 
 
 Alternatively you can use your own shader code by specifying it on call of the method :meth:`~ShadersMixin.add_renderer`
@@ -67,16 +67,40 @@ with the :meth:`~ShadersMixin.del_renderer` method::
     for each shader (see parameter :paramref:`~ShadersMixin.add_renderer.glsl_dyn_args`).
 
 
+shader compilation errors and renderer crashes
+----------------------------------------------
+
+On some devices (mostly on Android) the shader script does not compile. The success property of Kivy's shader class
+is then set to False and an error message like the following gets printed on to the console output::
+
+    [ERROR  ] [Shader      ] <fragment> failed to compile (gl:0)
+    [INFO   ] [Shader      ] fragment shader: <b"0:27(6): error: ....
+
+Some common failure reasons are:
+
+* missing declaration of used uniform input variables.
+* non-input/output variables declared on module level (they should be moved into main or any other function).
+
+In other cases the shader code compiles fine but then the renderer is crashing in the vbo.so library and w/o
+printing any Python traceback to the console - see also `this Kivy issues <https://github.com/kivy/kivy/issues/6627>`_).
+
+Sometimes this crashes can be prevented if the texture of the widget (or of the last shader) gets fetched
+(w/ the function texture2D(texture0, tex_coord0)) - even if it is not used for the final gl_FragColor output variable.
+
+In some cases additional to fetch the texture, the return value of the `texture2D` call has to be accessed at least once
+at the first render cycle.
+
+
 built-in shaders
 ----------------
 
-The :data:`circled alpha shader <circled_alpha_shader_code>` is a simple gradient shader without any time-based
+The :data:`circled alpha shader <CIRCLED_ALPHA_SHADER_CODE>` is a simple gradient pixel shader without any time-based
 animations.
 
-The :data:`touch wave shader <touch_wave_shader_code>` is animated and inspired by the kivy pulse shader example
+The :data:`touch wave shader <TOUCH_WAVE_SHADER_CODE>` is animated and inspired by the kivy pulse shader example
 (Danguafer/Silexars, 2010) https://github.com/kivy/kivy/blob/master/examples/shader/shadertree.py.
 
-The animated :data:`plasma hearts shader <plasma_hearts_shader_code>` is inspired by the kivy plasma shader example
+The animated :data:`plasma hearts shader <PLASMA_HEARTS_SHADER_CODE>` is inspired by the kivy plasma shader example
 https://github.com/kivy/kivy/blob/master/examples/shader/plasma.py.
 
 .. hint::
@@ -94,68 +118,41 @@ from kivy.factory import Factory                                # type: ignore
 from kivy.graphics.instructions import Canvas, RenderContext    # type: ignore # pylint: disable=no-name-in-module
 from kivy.graphics.vertex_instructions import Rectangle         # type: ignore # pylint: disable=no-name-in-module
 
-from ae.base import UNSET, os_platform                          # type: ignore
+from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.1.3'
+__version__ = '0.1.4'
 
 
 RendererType = Dict[str, Any]       #: used for to store renderer
 
-# on some Android devices this and the touch wave shader are crashing (in vbo.so and w/o Python traceback - see also
-# `this Kivy issues <https://github.com/kivy/kivy/issues/6627>`_) if the texture of the widget (or of the last shader)
-# gets not fetched (w/ texture2D(texture0, tex_coord0)).
-ANDROID_PATCH = '''\
-  vec4 tex = texture2D(texture0, tex_coord0);
-''' if os_platform == 'android' else ''''''
-
 # --- BUILT-IN SHADERS
 
-circled_alpha_shader_code = '''
+CIRCLED_ALPHA_SHADER_CODE = '''\
 $HEADER$
 
 uniform float alpha;
+uniform float tex_col_mix;
 uniform vec2 center_pos;
+uniform vec2 pos;
 uniform vec2 resolution;
 uniform vec4 tint_ink;
 
 void main(void)
 {
-  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy;
-''' + ANDROID_PATCH + '''\
+  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy - pos;
   float len = length(pix_pos - center_pos);
   float dis = len / max(pix_pos.x, max(pix_pos.y, max(resolution.x - pix_pos.x, resolution.y - pix_pos.y)));
-  gl_FragColor = vec4(tint_ink.rgb, dis * alpha);
+  vec3 col = tint_ink.rgb;
+  if (tex_col_mix != 0.0) {
+    vec4 tex = texture2D(texture0, tex_coord0);
+    col = mix(tex.rgb, col, tex_col_mix);
+  }
+  gl_FragColor = vec4(col, dis * alpha);
 }
 '''
 
-touch_wave_shader_code = '''
-$HEADER$
-
-uniform float alpha;
-uniform float contrast;
-uniform float time;
-uniform vec2 center_pos;
-uniform vec2 resolution;
-uniform vec4 tint_ink;
-
-const float TEN = 9.99999;
-const float TWO = 2.00001;
-const float ONE = 0.99999;
-
-void main(void)
-{
-  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy;
-''' + ANDROID_PATCH + '''\
-  float len = length(pix_pos - center_pos);
-  float col_comp = (sin(len / TEN - time * TEN) + ONE) / TEN;
-  float dis = len / (TWO * max(resolution.x, resolution.y));
-  vec4 col = tint_ink / vec4(col_comp, col_comp, col_comp, dis / (ONE / TEN + contrast)) / TEN;
-  gl_FragColor = vec4(col.rgb, col.a * alpha * alpha);
-}
-'''
-
-plasma_hearts_shader_code = '''
+PLASMA_HEARTS_SHADER_CODE = '''\
 $HEADER$
 
 uniform float alpha;
@@ -163,6 +160,7 @@ uniform float contrast;
 uniform float tex_col_mix;
 uniform float time;
 uniform vec2 center_pos;
+uniform vec2 pos;
 uniform vec2 resolution;
 uniform vec4 tint_ink;
 
@@ -174,7 +172,7 @@ const float ONE = 0.99;
 
 void main(void)
 {
-  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy;
+  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy - pos;
   float x = abs(pix_pos.x - center_pos.x);
   float y = abs(pix_pos.y - center_pos.y - resolution.y);
 
@@ -194,6 +192,186 @@ void main(void)
 }
 '''
 
+COLORED_SMOKE_SHADER_CODE = '''\
+$HEADER$
+
+uniform float alpha;
+uniform float contrast;
+uniform float tex_col_mix;
+uniform float time;
+uniform vec2 center_pos;
+uniform vec2 mouse;         // density, speed
+uniform vec2 pos;
+uniform vec2 resolution;
+uniform vec4 tint_ink;
+
+const float ONE = 0.99999999999999;
+
+float rand(vec2 n) {
+ //This is just a compounded expression to simulate a random number based on a seed given as n
+ return fract(cos(dot(n, vec2(12.98982, 4.14141))) * 43758.54531);
+}
+
+float noise(vec2 n) {
+ //Uses the rand function to generate noise
+ const vec2 d = vec2(0.0, ONE);
+ vec2 b = floor(n), f = smoothstep(vec2(0.0), vec2(ONE), fract(n));
+ return mix(mix(rand(b), rand(b + d.yx), f.x), mix(rand(b + d.xy), rand(b + d.yy), f.x), f.y);
+}
+
+float fbm(vec2 n) {
+ //fbm stands for "Fractal Brownian Motion" https://en.wikipedia.org/wiki/Fractional_Brownian_motion
+ float total = 0.0;
+ float amplitude = 1.62;
+ for (int i = 0; i < 3; i++) {
+  total += noise(n) * amplitude;
+  n += n;
+  amplitude *= 0.51;
+ }
+ return total;
+}
+
+void main() {
+ //This is where our shader comes together
+ const vec3 c1 = vec3(126.0/255.0, 0.0/255.0, 96.9/255.0);
+ //const vec3 c2 = vec3(173.0/255.0, 0.0/255.0, 161.4/255.0);
+ vec3 c2 = tint_ink.rgb;
+ const vec3 c3 = vec3(0.21, 0.0, 0.0);
+ const vec3 c4 = vec3(165.0/255.0, 129.0/255.0, 214.4/255.0);
+ const vec3 c5 = vec3(0.12);
+ const vec3 c6 = vec3(0.9);
+ vec2 pix_pos = (gl_FragCoord.xy - pos - center_pos) / resolution.xy - vec2(0.0, 0.51);
+ //This is how "packed" the smoke is in our area. Try changing 15.0 to 2.1, or something else
+ vec2 p = pix_pos * (ONE + mouse.x / resolution.x * 15.0);
+ //The fbm function takes p as its seed (so each pixel looks different) and time (so it shifts over time)
+ float q = fbm(p - time * 0.12);
+ float speed = 3.9 * time * mouse.y / resolution.y;
+ vec2 r = vec2(fbm(p + q + speed - p.x - p.y), fbm(p + q - speed));
+ vec3 col = (mix(c1, c2, fbm(p + r)) + mix(c3, c4, r.y) - mix(c5, c6, r.x)) * cos(contrast * pix_pos.y);
+ col *= ONE - pix_pos.y;
+ if (tex_col_mix != 0.0) {
+  vec4 tex = texture2D(texture0, tex_coord0);
+  col = mix(tex.rgb, col, tex_col_mix);
+ }
+ gl_FragColor = vec4(col, (alpha + tint_ink.a) / 2.01);
+}
+'''
+
+FIRE_STORM_SHADER_CODE = '''\
+$HEADER$
+
+uniform float alpha;
+uniform float contrast;  // speed
+uniform float tex_col_mix;
+uniform float time;
+uniform vec2 center_pos;
+uniform vec2 mouse;  // intensity, granularity
+uniform vec2 pos;
+uniform vec2 resolution;
+uniform vec4 tint_ink;
+
+#define TAU 6.283185307182
+#define MAX_ITER 15
+
+void main( void ) {
+ float t = time*contrast + 23.01;
+ // uv should be the 0-1 uv of texture...
+ vec2 xy = (gl_FragCoord.xy - pos - center_pos) / resolution.yy; // - vec2(0.9);
+ vec2 uv = vec2(atan(xy.y, xy.x) * 6.99999 / TAU, log(length(xy)) * (0.21 + mouse.y / resolution.y) - time * 0.21);
+ vec2 p = mod(uv*TAU, TAU)-250.02;
+ vec2 i = vec2(p);
+ float c = 8.52;
+ float intensity = 0.0015 + mouse.x / resolution.x / 333.3;  // = .005;
+
+ for (int n = 0; n < MAX_ITER; n++) {
+   float t = t * (1.02 - (3.498 / float(n+1)));
+   i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
+   c += 1.0/length(vec2(p.x / (sin(i.x+t)/intensity),p.y / (cos(i.y+t)/intensity)));
+ }
+ c /= float(MAX_ITER);
+ c = 1.272 - pow(c, 6.42);
+ vec3 colour = vec3(pow(abs(c), 8.01));
+ colour = clamp(colour + tint_ink.rgb, 0.0, 0.999999);
+ if (tex_col_mix != 0.0) {
+  vec4 tex = texture2D(texture0, tex_coord0);
+  colour = mix(tex.rgb, colour, tex_col_mix);
+ }
+ gl_FragColor = vec4(colour, (alpha + tint_ink.a) / 2.00001);
+ }
+'''
+
+TOUCH_WAVE_SHADER_CODE = '''\
+$HEADER$
+
+uniform float alpha;
+uniform float contrast;
+uniform float tex_col_mix;
+uniform float time;
+uniform vec2 center_pos;
+uniform vec2 pos;
+uniform vec2 resolution;
+uniform vec4 tint_ink;
+
+const float TEN = 9.99999;
+const float TWO = 2.00001;
+const float ONE = 0.99999;
+
+void main(void)
+{
+  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy - pos;
+  float len = length(pix_pos - center_pos);
+  float col_comp = (sin(len / TEN - time * TEN) + ONE) / TEN;
+  float dis = len / (TWO * max(resolution.x, resolution.y));
+  vec4 col = tint_ink / vec4(col_comp, col_comp, col_comp, dis / (ONE / TEN + contrast)) / TEN;
+  if (tex_col_mix != 0.0) {
+    vec4 tex = texture2D(texture0, tex_coord0);
+    col = mix(tex, col, tex_col_mix);
+  }
+  gl_FragColor = vec4(col.rgb, col.a * alpha * alpha);
+}
+'''
+
+WORM_WHOLE_SHADER_CODE = '''\
+$HEADER$
+
+uniform float alpha;
+uniform float contrast;
+uniform float tex_col_mix;
+uniform float time;
+uniform vec2 center_pos;
+uniform vec2 mouse;         // off1, off2
+uniform vec2 pos;
+uniform vec2 resolution;
+uniform vec4 tint_ink;
+
+const float ONE = 0.99999999999;
+const float TWO = 1.99999999998;
+
+void main(void){
+ vec2 centered_coord = (TWO * (gl_FragCoord.xy - pos - center_pos) - resolution) / resolution.y;
+ centered_coord += vec2(resolution.x / resolution.y, ONE);
+ centered_coord.y *= dot(centered_coord,centered_coord);
+ float dist_from_center = length(centered_coord);
+ float dist_from_center_y = length(centered_coord.y);
+ float u = 6.0/dist_from_center_y + time * 3.999;
+ float v = (10.2/dist_from_center_y) * centered_coord.x;
+ float grid = (ONE-pow(sin(u)+ONE, 0.6) + (ONE-pow(sin(v)+ONE, 0.6)))*dist_from_center_y*30.0*(0.03+contrast);
+ float off1 = sin(fract(time*0.48)*6.27+dist_from_center*5.0001)*mouse.x/resolution.x;
+ float off2 = sin(fract(time*0.48)*6.27+dist_from_center_y*12.0)*mouse.y/resolution.y;
+ vec3 col = vec3(grid) * vec3(tint_ink.r*off1,tint_ink.g,tint_ink.b*off2);
+ if (tex_col_mix != 0.0) {
+  vec4 tex = texture2D(texture0, tex_coord0);
+  col = mix(tex.rgb, col, tex_col_mix);
+ }
+ gl_FragColor=vec4(col, alpha);
+}
+'''
+
+BUILT_IN_SHADERS = dict(
+    circled_alpha=CIRCLED_ALPHA_SHADER_CODE, colored_smoke=COLORED_SMOKE_SHADER_CODE, fire_storm=FIRE_STORM_SHADER_CODE,
+    plasma_hearts=PLASMA_HEARTS_SHADER_CODE, touch_wave=TOUCH_WAVE_SHADER_CODE, worm_whole=WORM_WHOLE_SHADER_CODE)
+""" dict of built-in shader codes. """
+
 
 class ShadersMixin:
     """ shader mixin base class """
@@ -208,7 +386,7 @@ class ShadersMixin:
     renderers: List[RendererType] = list()  #: list/pool of active shaders/render-contexts
 
     def add_renderer(self, add_to: Optional[Canvas] = None,
-                     shader_code: str = plasma_hearts_shader_code, shader_file: str = "",
+                     shader_code: str = PLASMA_HEARTS_SHADER_CODE, shader_file: str = "",
                      start_time: Optional[float] = 0.0, update_freq: float = 30.0,
                      **glsl_dyn_args) -> int:
         """ create new render context canvas and add it.
@@ -373,6 +551,7 @@ class ShadersMixin:
         glsl_kwargs = renderer['glsl_dyn_args']
         ren_ctx['alpha'] = 0.99
         ren_ctx['contrast'] = 0.69
+        ren_ctx['pos'] = list(map(float, self.pos))
         ren_ctx['resolution'] = list(map(float, self.size))
         ren_ctx['tex_col_mix'] = 0.69
         if not callable(glsl_kwargs.get('time')):
