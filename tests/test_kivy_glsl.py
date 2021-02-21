@@ -18,6 +18,6 @@ class ShaderBoxLayout(ShadersMixin, BoxLayout):
 class TestShadersMixin:
     def test_add_renderer(self):
         sbl = ShaderBoxLayout()
-        rix = sbl.add_renderer()
-        assert rix >= 0
-        assert sbl.renderers
+        sid = sbl.add_shader()
+        assert isinstance(sid, dict)        # silly mypy does not support to use ShaderIdType
+        assert not sbl.started_shaders      # not added because ShaderBoxLayout has no parent

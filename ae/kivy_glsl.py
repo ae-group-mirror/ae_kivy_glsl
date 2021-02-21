@@ -19,34 +19,34 @@ specify it in the declaration of your widget class. The following example is ext
     from kivy.uix.boxlayout import BoxLayout
     from ae.kivy_glsl import ShadersMixin
 
-    class MyBoxLayoutWithShader(ShadersMixin, BoxLayout):
+    class MyBoxLayoutWithShader(BoxLayout, ShadersMixin):
 
 
 Alternatively you can declare a your shader-widget as a new kv rule within a kv file::
 
-    <MyBoxLayoutWithShader@ShadersMixin+BoxLayout>
+    <MyBoxLayoutWithShader@BoxLayout+ShadersMixin>
 
 
-For to activate a shader call the :meth:`ShadersMixin.add_renderer` method::
+For to register a shader, call the :meth:`ShadersMixin.add_shader` method::
 
-    renderer_index = widget_instance.add_renderer()
+    shader_id = widget_instance.add_shader()
 
 
-By default :meth:`~ShadersMixin.add_renderer` is using the built-in
+By default :meth:`~ShadersMixin.add_shader` is using the built-in
 :data:`plasma hearts shader <PLASMA_HEARTS_SHADER_CODE>`, provided by this portion. The next example is instead using
-the built-in :data:`touch wave shader <TOUCH_WAVE_SHADER_CODE>`::
+the built-in :data:`plunge waves shader <PLUNGE_WAVES_SHADER_CODE>`::
 
     from ae.kivy_glsl import BUILT_IN_SHADERS
 
-    widget_instance.add_renderer(shader_code=BUILT_IN_SHADERS['touch_wave'])
+    widget_instance.add_shader(shader_code=BUILT_IN_SHADERS['plunge_waves'])
 
 
-Alternatively you can use your own shader code by specifying it on call of the method :meth:`~ShadersMixin.add_renderer`
-either as code block string to the `paramref:`~ShadersMixin.add_renderer.shader_code` argument or as file name to the
-`paramref:`~ShadersMixin.add_renderer.shader_file` argument.
+Alternatively you can use your own shader code by specifying it on call of the method :meth:`~ShadersMixin.add_shader`
+either as code block string to the `paramref:`~ShadersMixin.add_shader.shader_code` argument or as file name to the
+`paramref:`~ShadersMixin.add_shader.shader_file` argument.
 
-Animation shaders like the built-in touch wave and plasma hearts shaders need to be refreshed by a timer.
-The refreshing frequency can be specified via the :paramref:`~ShadersMixin.add_renderer.update_freq` parameter.
+Animation shaders like the built-in plunge waves and plasma hearts shaders need to be refreshed by a timer.
+The refreshing frequency can be specified via the :paramref:`~ShadersMixin.add_shader.update_freq` parameter.
 For to disable the automatic creation of a timer event pass a zero value to this argument.
 
 .. hint::
@@ -55,16 +55,16 @@ For to disable the automatic creation of a timer event pass a zero value to this
     for each shader and using instead a Kivy clock timer for to update the frames of all active shaders.
 
 
-Store the return value of :meth:`~ShadersMixin.add_renderer` renderer_index if you later want to deactivate the shader
-with the :meth:`~ShadersMixin.del_renderer` method::
+Store the return value of :meth:`~ShadersMixin.add_shader` to stop, pause or to delete the shader later. The following
+examples demonstrates the deletion of a shader by calling the :meth:`~ShadersMixin.del_shader` method::
 
-    widget_instance.del_renderer(renderer_index)
+    widget_instance.del_shader(shader_id)
 
 
 .. note::
     You can activate multiple shaders for the same widget. The visibility and intensity of each shader depends then on
     the implementation of the shader codes and the values of the input arguments (especially `alpha` and `tex_col_mix`)
-    for each shader (see parameter :paramref:`~ShadersMixin.add_renderer.glsl_dyn_args`).
+    for each shader (see parameter :paramref:`~ShadersMixin.add_shader.glsl_dyn_args`).
 
 
 shader compilation errors and renderer crashes
@@ -97,7 +97,7 @@ built-in shaders
 The :data:`circled alpha shader <CIRCLED_ALPHA_SHADER_CODE>` is a simple gradient pixel shader without any time-based
 animations.
 
-The :data:`touch wave shader <TOUCH_WAVE_SHADER_CODE>` is animated and inspired by the kivy pulse shader example
+The :data:`plunge waves shader <PLUNGE_WAVES_SHADER_CODE>` is animated and inspired by the kivy pulse shader example
 (Danguafer/Silexars, 2010) https://github.com/kivy/kivy/blob/master/examples/shader/shadertree.py.
 
 The animated :data:`plasma hearts shader <PLASMA_HEARTS_SHADER_CODE>` is inspired by the kivy plasma shader example
@@ -111,20 +111,20 @@ The literals of the built-in shaders got converted into constants, following the
 answer of `this SO question <https://stackoverflow.com/questions/20936086>`_.
 """
 from functools import partial
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from kivy.clock import Clock                                    # type: ignore
 from kivy.factory import Factory                                # type: ignore
-from kivy.graphics.instructions import Canvas, RenderContext    # type: ignore # pylint: disable=no-name-in-module
+from kivy.graphics.instructions import RenderContext            # type: ignore # pylint: disable=no-name-in-module
 from kivy.graphics.vertex_instructions import Rectangle         # type: ignore # pylint: disable=no-name-in-module
-
+from kivy.properties import ListProperty                        # type: ignore
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.1.4'
+__version__ = '0.1.5'
 
 
-RendererType = Dict[str, Any]       #: used for to store renderer
+ShaderIdType = Dict[str, Any]                                   #: shader internal data and id
 
 # --- BUILT-IN SHADERS
 
@@ -134,13 +134,12 @@ $HEADER$
 uniform float alpha;
 uniform float tex_col_mix;
 uniform vec2 center_pos;
-uniform vec2 pos;
 uniform vec2 resolution;
 uniform vec4 tint_ink;
 
 void main(void)
 {
-  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy - pos;
+  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy;
   float len = length(pix_pos - center_pos);
   float dis = len / max(pix_pos.x, max(pix_pos.y, max(resolution.x - pix_pos.x, resolution.y - pix_pos.y)));
   vec3 col = tint_ink.rgb;
@@ -300,7 +299,7 @@ void main( void ) {
  }
 '''
 
-TOUCH_WAVE_SHADER_CODE = '''\
+PLUNGE_WAVES_SHADER_CODE = '''\
 $HEADER$
 
 uniform float alpha;
@@ -308,7 +307,6 @@ uniform float contrast;
 uniform float tex_col_mix;
 uniform float time;
 uniform vec2 center_pos;
-uniform vec2 pos;
 uniform vec2 resolution;
 uniform vec4 tint_ink;
 
@@ -318,10 +316,10 @@ const float ONE = 0.99999;
 
 void main(void)
 {
-  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy - pos;
+  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy;
   float len = length(pix_pos - center_pos);
   float col_comp = (sin(len / TEN - time * TEN) + ONE) / TEN;
-  float dis = len / (TWO * max(resolution.x, resolution.y));
+  float dis = len / (TWO * min(resolution.x, resolution.y));
   vec4 col = tint_ink / vec4(col_comp, col_comp, col_comp, dis / (ONE / TEN + contrast)) / TEN;
   if (tex_col_mix != 0.0) {
     vec4 tex = texture2D(texture0, tex_coord0);
@@ -369,7 +367,7 @@ void main(void){
 
 BUILT_IN_SHADERS = dict(
     circled_alpha=CIRCLED_ALPHA_SHADER_CODE, colored_smoke=COLORED_SMOKE_SHADER_CODE, fire_storm=FIRE_STORM_SHADER_CODE,
-    plasma_hearts=PLASMA_HEARTS_SHADER_CODE, touch_wave=TOUCH_WAVE_SHADER_CODE, worm_whole=WORM_WHOLE_SHADER_CODE)
+    plasma_hearts=PLASMA_HEARTS_SHADER_CODE, plunge_waves=PLUNGE_WAVES_SHADER_CODE, worm_whole=WORM_WHOLE_SHADER_CODE)
 """ dict of built-in shader codes. """
 
 
@@ -379,24 +377,62 @@ class ShadersMixin:
     canvas: Any
     center_x: float
     center_y: float
+    dpo: Callable
+    fbind: Callable
+    parent: Any
     pos: list
     size: list
+    to_window: Callable
+    unbind_uid: Callable
 
     # attributes
-    renderers: List[RendererType] = list()  #: list/pool of active shaders/render-contexts
+    started_shaders: List[ShaderIdType] = list()    #: list/pool of active shaders/render-contexts
+    added_shaders = ListProperty()                  #: list of kwarg dicts for each shader/renderer
 
-    def add_renderer(self, add_to: Optional[Canvas] = None,
-                     shader_code: str = PLASMA_HEARTS_SHADER_CODE, shader_file: str = "",
-                     start_time: Optional[float] = 0.0, update_freq: float = 30.0,
-                     **glsl_dyn_args) -> int:
+    _pos_fbind_uid: int = 0
+    _size_fbind_uid: int = 0
+
+    def on_added_shaders(self, *_args):
+        """ added_shaders list property changed event handler. """
+        self._update_shaders()
+
+    def on_parent(self, *_args):
+        """ parent changed event handler. """
+        self._update_shaders()
+
+    def _update_shaders(self):
+        shaders_active = self.added_shaders and self.parent
+
+        for shader in reversed(self.started_shaders):
+            self.stop_shader(shader, stop=False)
+
+        bound = self._pos_fbind_uid
+        if shaders_active:
+            for kwargs in self.added_shaders:
+                if kwargs['mode'] != 'stop':
+                    kwargs['play_error'] = self.play_shader(kwargs)
+            if not bound:
+                self._pos_fbind_uid = self.fbind('pos', self._pos_changed)  # STRANGE: on_ event not bind-able -> ret==0
+                self._size_fbind_uid = self.fbind('size', self._size_changed)
+                self._pos_changed()
+                self._size_changed()
+
+        elif bound:
+            self.unbind_uid('pos', self._pos_fbind_uid)
+            self.unbind_uid('size', self._size_fbind_uid)
+            self._pos_fbind_uid = 0
+            self._size_fbind_uid = 0
+
+    def add_shader(self, add_to: str = '', mode: str = 'play',
+                   shader_code: str = PLASMA_HEARTS_SHADER_CODE, shader_file: str = "",
+                   start_time: Optional[float] = 0.0, update_freq: float = 30.0,
+                   **glsl_dyn_args) -> ShaderIdType:
         """ create new render context canvas and add it.
 
-        :param add_to:          canvas or existing render context to add the new render context to. If not passed then
-                                the canvas of the widget instance mixed-into will be used if exists. If the
-                                canvas does not exist then the new render context will be set as a normal canvas.
-                                By passing an already existing render context (e.g. self.renderers[-1]['render_ctx'])
-                                then the new render context will be added to the passed one - in this case the new
-                                render context will also get invisible if you delete the passed render context.
+        :param add_to:          '' to add to current canvas, 'before' and 'after' to the before/after canvas of
+                                the widget instance mixed-into. If the canvas does not exist then the shaders
+                                render context will be set as a current canvas.
+        :param mode:            shader mode, either 'play', 'stop' or 'pause'.
         :param shader_code:     fragment shader code block (will be ignored if :paramref:`.shader_file` is not empty).
         :param shader_file:     filename with the glsl shader code (with “–VERTEX” or “–FRAGMENT” sections) to load.
         :param start_time:      base/start time. Passing the default value zero is syncing the `time` glsl parameter
@@ -431,10 +467,6 @@ class ShadersMixin:
 
         :return:                index (id) of the created/added render context.
         """
-        # ensure window render context
-        # noinspection PyUnresolvedReferences
-        import kivy.core.window     # type: ignore # noqa: F401 # pylint: disable=unused-import, import-outside-toplevel
-
         if start_time is None:
             start_time = Clock.get_boottime()
         if 'center_pos' not in glsl_dyn_args:
@@ -442,116 +474,127 @@ class ShadersMixin:
         if 'tint_ink' not in glsl_dyn_args:
             glsl_dyn_args['tint_ink'] = (0.546, 0.546, 0.546, 1.0)    # colors * shader_code.TWO ~= (1.0, 1.0, 1.0)
 
-        ren_ctx = RenderContext(use_parent_modelview=True, use_parent_projection=True, use_parent_frag_modelview=True)
-        with ren_ctx:
-            rectangle = Rectangle(pos=self.pos, size=self.size)
+        shader_id = dict(add_to=add_to, mode=mode, shader_code=shader_code, shader_file=shader_file,
+                         start_time=start_time, update_freq=update_freq, glsl_dyn_args=glsl_dyn_args)
 
-        shader = ren_ctx.shader
-        try:
-            if shader_file:
-                old_value = shader.source
-                shader.source = shader_file
-            else:
-                old_value = shader.fs
-                shader.fs = shader_code
-            fail_reason = "" if shader.success else "shader.success is False"
-        except Exception as ex:
-            fail_reason = f"exception {ex}"
-            old_value = UNSET
-        if fail_reason:
-            if old_value is not UNSET:
-                if shader_file:
-                    shader.source = old_value
-                else:
-                    shader.fs = old_value
-            raise ValueError(f"ShadersMixin.add_renderer: shader compilation failed:{fail_reason} (see console output)")
+        self.added_shaders.append(shader_id)
 
-        renderer_idx = len(self.renderers)
-        if renderer_idx == 0:
-            self.renderers = list()     # create attribute on this instance (leave class attribute untouched emtpy list)
+        return shader_id
 
-        if add_to is None and self.canvas is not None:
-            add_to = self.canvas
-        if add_to is None:
-            self.canvas = ren_ctx
-        else:
-            add_to.add(ren_ctx)
+    def del_shader(self, shader_id: ShaderIdType):
+        """ remove shader_id added via add_shader.
 
-        renderer = dict(added_to=add_to, deleted=False, render_ctx=ren_ctx, rectangle=rectangle,
-                        shader_code=shader_code, shader_file=shader_file,
-                        start_time=start_time, update_freq=update_freq, glsl_dyn_args=glsl_dyn_args)
-        self.renderers.append(renderer)
-
-        if update_freq:
-            renderer['timer'] = Clock.schedule_interval(partial(self._refresh_glsl, renderer_idx), 1 / update_freq)
-
-        return renderer_idx
-
-    def del_renderer(self, renderer_idx: int):
-        """ remove renderer added via add_renderer.
-
-        :param renderer_idx:    index of the renderer to remove (returned by :meth:`.add_renderer`). If the passed
-                                index value is less then zero then :attr:`~ShadersMixin.renderers` left untouched.
+        :param shader_id:       id of the shader to remove (returned by :meth:`.add_shader`). Ignoring if the passed
+                                shader got already removed.
         """
-        if renderer_idx < 0 or not self.renderers or renderer_idx >= len(self.renderers):
-            return              # ignore if app disabled rendering for too slow devices or on duplicate render deletion
-
-        renderer = self.renderers[renderer_idx]
-        renderer['deleted'] = True
-        self.reset_timers(remove_deleted=True)
-        if renderer_idx == len(self.renderers) - 1:
-            renderer = self.renderers.pop(renderer_idx)
-            while self.renderers and self.renderers[-1]['deleted']:
-                self.renderers.pop(-1)
-
-        added_to = renderer['added_to']
-        if added_to:
-            added_to.remove(renderer['render_ctx'])
-        else:
-            self.canvas = None
+        shaders = self.added_shaders
+        if shader_id in shaders[:]:
+            self.stop_shader(shader_id)
+            shaders.remove(shader_id)
 
     def next_tick(self, increment: float = 1 / 30.):
-        """ increment glsl `time` input argument if renderers get updated manually/explicitly by the app.
+        """ increment glsl `time` input argument if started_shaders get updated manually/explicitly by the app.
 
-        :param increment:       delta in seconds for the next refresh of all renderers with a `time` constant.
+        :param increment:       delta in seconds for the next refresh of all started_shaders with a `time` constant.
         """
-        for renderer in self.renderers:
-            if not renderer['deleted']:
-                dyn_args = renderer['glsl_dyn_args']
-                if 'time' in dyn_args and not callable(dyn_args['time']):
-                    dyn_args['time'] += increment
+        for shader_id in self.started_shaders:
+            dyn_args = shader_id['glsl_dyn_args']
+            if 'time' in dyn_args and not callable(dyn_args['time']):
+                dyn_args['time'] += increment
 
-    def on_pos(self, _instance: Any, value: Iterable):
-        """ pos """
-        for ren in self.renderers:
-            if not ren['deleted']:
-                ren['rectangle'].pos = value
+    def play_shader(self, shader_id: ShaderIdType) -> str:
+        """ create new render context canvas and add it to the widget canvas to display shader output.
 
-    def on_size(self, _instance: Any, value: Iterable):
-        """ size changed """
-        for ren in self.renderers:
-            if not ren['deleted']:
-                ren['rectangle'].size = value
+        :param shader_id:       shader id.
+        :return:                "" if shader is running/playing or error message string.
+        """
+        # ensure window render context
+        # noinspection PyUnresolvedReferences
+        import kivy.core.window     # type: ignore # noqa: F401 # pylint: disable=unused-import, import-outside-toplevel
 
-    def _refresh_glsl(self, renderer_idx: int, _dt: float):
+        add_to = shader_id['add_to']
+        shader_code = shader_id['shader_code']
+        shader_file = shader_id['shader_file']
+        update_freq = shader_id['update_freq']
+        try:
+            ren_ctx = RenderContext(use_parent_modelview=True, use_parent_projection=True,
+                                    use_parent_frag_modelview=True)
+            with ren_ctx:
+                rectangle = Rectangle(pos=self.pos, size=self.size)
+
+            shader = ren_ctx.shader
+            try:
+                if shader_file:
+                    old_value = shader.source
+                    shader.source = shader_file
+                else:
+                    old_value = shader.fs
+                    shader.fs = shader_code
+                fail_reason = "" if shader.success else "shader.success is False"
+            except Exception as ex:
+                fail_reason = f"exception {ex}"
+                old_value = UNSET
+            if fail_reason:
+                if old_value is not UNSET:
+                    if shader_file:
+                        shader.source = old_value
+                    else:
+                        shader.fs = old_value
+                raise ValueError(f"compilation failed:{fail_reason} (see console output)")
+
+            added_to = self.canvas
+            if not added_to:
+                self.canvas = ren_ctx
+            else:
+                if add_to:
+                    added_to = added_to.before if add_to == 'before' else added_to.after
+                added_to.add(ren_ctx)
+
+            shader_id.update(added_to=added_to, render_ctx=ren_ctx, rectangle=rectangle)
+            if not self.started_shaders:
+                self.started_shaders = list()  # create attribute on this instance (class attr untouched as emtpy list)
+            self.started_shaders.append(shader_id)
+
+            if update_freq:
+                shader_id['timer'] = Clock.schedule_interval(partial(self._refresh_glsl, shader_id), 1 / update_freq)
+
+        except (ValueError, Exception) as ex:
+            return f"ShadersMixin.add_shader_id: shader start error - {ex}"
+
+        if shader_id['mode'] == 'stop':
+            shader_id['mode'] = 'play'
+
+        return ""
+
+    def _pos_changed(self, *_args):
+        """ pos changed event handler. """
+        for ren in self.started_shaders:
+            ren['rectangle'].pos = self.to_window(*self.pos)
+
+    def _size_changed(self, *_args):
+        """ size changed event handler. """
+        for ren in self.started_shaders:
+            ren['rectangle'].size = self.size
+
+    def _refresh_glsl(self, shader_id: ShaderIdType, _dt: float):
         """ timer/clock event handler for to animate and sync one canvas shader. """
-        self.refresh_renderer(self.renderers[renderer_idx])
+        self.refresh_shader(shader_id)
 
-    def refresh_renderer(self, renderer: RendererType):
+    def refresh_shader(self, shader_id: ShaderIdType):
         """ update the shader arguments for the current animation frame.
 
-        :param renderer:        dict with render context, rectangle and glsl input arguments.
+        :param shader_id:       dict with render context, rectangle and glsl input arguments.
         """
-        ren_ctx = renderer['render_ctx']
-        start_time = renderer['start_time']
+        ren_ctx = shader_id['render_ctx']
+        start_time = shader_id['start_time']
         if callable(start_time):
             start_time = start_time()
 
         # first set the defaults for glsl fragment shader input args (uniforms)
-        glsl_kwargs = renderer['glsl_dyn_args']
+        glsl_kwargs = shader_id['glsl_dyn_args']
         ren_ctx['alpha'] = 0.99
         ren_ctx['contrast'] = 0.69
-        ren_ctx['pos'] = list(map(float, self.pos))
+        ren_ctx['pos'] = list(map(float, self.to_window(*self.pos)))
         ren_ctx['resolution'] = list(map(float, self.size))
         ren_ctx['tex_col_mix'] = 0.69
         if not callable(glsl_kwargs.get('time')):
@@ -561,23 +604,37 @@ class ShadersMixin:
         for key, val in glsl_kwargs.items():
             ren_ctx[key] = val() if callable(val) else val
 
-    def refresh_renderers(self):
-        """ manually update all renderers. """
-        for renderer in self.renderers:
-            self.refresh_renderer(renderer)
+    def refresh_started_shaders(self):
+        """ manually update all started_shaders. """
+        for shader_id in self.started_shaders:
+            self.refresh_shader(shader_id)
 
-    def reset_timers(self, remove_deleted: bool = False):
-        """ unschedule (if created) and reschedule (if only_remove_deleted=False) active timers of this instance.
+    def stop_shader(self, shader_id: ShaderIdType, stop: bool = True):
+        """ stop shader by removing it from started shaders.
 
-        :param remove_deleted:  pass True to only remove deleted times (all active shaders will keep their old timer).
+        :param shader_id:       id of the shader to stop. Ignoring if the passed shader got already stopped.
+        :param stop:            pass False to prevent that the `mode` of the :paramref:`.shader_id` gets changed
+                                'stop' (for internal use to refresh all running shaders).
         """
-        for idx, renderer in enumerate(self.renderers):
-            update_freq = renderer['update_freq']
-            deleted = renderer['deleted']
-            if update_freq and 'timer' in renderer and (deleted or not remove_deleted):
-                Clock.unschedule(renderer['timer'])
-                if not deleted:
-                    renderer['timer'] = Clock.schedule_interval(partial(self._refresh_glsl, idx), 1 / update_freq)
+        shaders = self.started_shaders
+        if shader_id not in shaders:
+            return              # ignore if app disabled rendering
+
+        added_to = shader_id.pop('added_to')
+        shader_id.pop('rectangle')
+        ren_ctx = shader_id.pop('render_ctx')
+        if added_to:
+            added_to.remove(ren_ctx)
+        else:
+            self.canvas = None
+
+        if 'timer' in shader_id:
+            Clock.unschedule(shader_id.pop('timer'))
+
+        if stop:
+            shader_id['mode'] = 'stop'
+
+        shaders.remove(shader_id)
 
 
 Factory.register('ShadersMixin', cls=ShadersMixin)
