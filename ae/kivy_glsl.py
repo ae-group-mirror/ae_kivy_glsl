@@ -121,7 +121,7 @@ from kivy.properties import ListProperty                        # type: ignore
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.1.5'
+__version__ = '0.1.6'
 
 
 ShaderIdType = Dict[str, Any]                                   #: shader internal data and id
@@ -159,7 +159,7 @@ uniform float contrast;
 uniform float tex_col_mix;
 uniform float time;
 uniform vec2 center_pos;
-uniform vec2 pos;
+uniform vec2 win_pos;
 uniform vec2 resolution;
 uniform vec4 tint_ink;
 
@@ -171,7 +171,7 @@ const float ONE = 0.99;
 
 void main(void)
 {
-  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy - pos;
+  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy - win_pos;
   float x = abs(pix_pos.x - center_pos.x);
   float y = abs(pix_pos.y - center_pos.y - resolution.y);
 
@@ -200,7 +200,7 @@ uniform float tex_col_mix;
 uniform float time;
 uniform vec2 center_pos;
 uniform vec2 mouse;         // density, speed
-uniform vec2 pos;
+uniform vec2 win_pos;
 uniform vec2 resolution;
 uniform vec4 tint_ink;
 
@@ -239,7 +239,7 @@ void main() {
  const vec3 c4 = vec3(165.0/255.0, 129.0/255.0, 214.4/255.0);
  const vec3 c5 = vec3(0.12);
  const vec3 c6 = vec3(0.9);
- vec2 pix_pos = (gl_FragCoord.xy - pos - center_pos) / resolution.xy - vec2(0.0, 0.51);
+ vec2 pix_pos = (gl_FragCoord.xy - win_pos - center_pos) / resolution.xy - vec2(0.0, 0.51);
  //This is how "packed" the smoke is in our area. Try changing 15.0 to 2.1, or something else
  vec2 p = pix_pos * (ONE + mouse.x / resolution.x * 15.0);
  //The fbm function takes p as its seed (so each pixel looks different) and time (so it shifts over time)
@@ -265,7 +265,7 @@ uniform float tex_col_mix;
 uniform float time;
 uniform vec2 center_pos;
 uniform vec2 mouse;  // intensity, granularity
-uniform vec2 pos;
+uniform vec2 win_pos;
 uniform vec2 resolution;
 uniform vec4 tint_ink;
 
@@ -275,7 +275,7 @@ uniform vec4 tint_ink;
 void main( void ) {
  float t = time*contrast + 23.01;
  // uv should be the 0-1 uv of texture...
- vec2 xy = (gl_FragCoord.xy - pos - center_pos) / resolution.yy; // - vec2(0.9);
+ vec2 xy = (gl_FragCoord.xy - win_pos - center_pos) / resolution.yy; // - vec2(0.9);
  vec2 uv = vec2(atan(xy.y, xy.x) * 6.99999 / TAU, log(length(xy)) * (0.21 + mouse.y / resolution.y) - time * 0.21);
  vec2 p = mod(uv*TAU, TAU)-250.02;
  vec2 i = vec2(p);
@@ -338,7 +338,7 @@ uniform float tex_col_mix;
 uniform float time;
 uniform vec2 center_pos;
 uniform vec2 mouse;         // off1, off2
-uniform vec2 pos;
+uniform vec2 win_pos;
 uniform vec2 resolution;
 uniform vec4 tint_ink;
 
@@ -346,7 +346,7 @@ const float ONE = 0.99999999999;
 const float TWO = 1.99999999998;
 
 void main(void){
- vec2 centered_coord = (TWO * (gl_FragCoord.xy - pos - center_pos) - resolution) / resolution.y;
+ vec2 centered_coord = (TWO * (gl_FragCoord.xy - win_pos - center_pos) - resolution) / resolution.y;
  centered_coord += vec2(resolution.x / resolution.y, ONE);
  centered_coord.y *= dot(centered_coord,centered_coord);
  float dist_from_center = length(centered_coord);
@@ -594,7 +594,7 @@ class ShadersMixin:
         glsl_kwargs = shader_id['glsl_dyn_args']
         ren_ctx['alpha'] = 0.99
         ren_ctx['contrast'] = 0.69
-        ren_ctx['pos'] = list(map(float, self.to_window(*self.pos)))
+        ren_ctx['win_pos'] = list(map(float, self.to_window(*self.pos)))
         ren_ctx['resolution'] = list(map(float, self.size))
         ren_ctx['tex_col_mix'] = 0.69
         if not callable(glsl_kwargs.get('time')):
