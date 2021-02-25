@@ -117,11 +117,11 @@ from kivy.clock import Clock                                    # type: ignore
 from kivy.factory import Factory                                # type: ignore
 from kivy.graphics.instructions import RenderContext            # type: ignore # pylint: disable=no-name-in-module
 from kivy.graphics.vertex_instructions import Rectangle         # type: ignore # pylint: disable=no-name-in-module
-from kivy.properties import ListProperty                        # type: ignore
+from kivy.properties import ListProperty                        # type: ignore # pylint: disable=no-name-in-module
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.1.6'
+__version__ = '0.1.7'
 
 
 ShaderIdType = Dict[str, Any]                                   #: shader internal data and id
@@ -129,17 +129,16 @@ ShaderIdType = Dict[str, Any]                                   #: shader intern
 # --- BUILT-IN SHADERS
 
 CIRCLED_ALPHA_SHADER_CODE = '''\
-$HEADER$
-
 uniform float alpha;
 uniform float tex_col_mix;
 uniform vec2 center_pos;
+uniform vec2 win_pos;
 uniform vec2 resolution;
 uniform vec4 tint_ink;
 
 void main(void)
 {
-  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy;
+  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy - win_pos;
   float len = length(pix_pos - center_pos);
   float dis = len / max(pix_pos.x, max(pix_pos.y, max(resolution.x - pix_pos.x, resolution.y - pix_pos.y)));
   vec3 col = tint_ink.rgb;
@@ -152,8 +151,6 @@ void main(void)
 '''
 
 PLASMA_HEARTS_SHADER_CODE = '''\
-$HEADER$
-
 uniform float alpha;
 uniform float contrast;
 uniform float tex_col_mix;
@@ -192,8 +189,6 @@ void main(void)
 '''
 
 COLORED_SMOKE_SHADER_CODE = '''\
-$HEADER$
-
 uniform float alpha;
 uniform float contrast;
 uniform float tex_col_mix;
@@ -257,8 +252,6 @@ void main() {
 '''
 
 FIRE_STORM_SHADER_CODE = '''\
-$HEADER$
-
 uniform float alpha;
 uniform float contrast;  // speed
 uniform float tex_col_mix;
@@ -300,13 +293,12 @@ void main( void ) {
 '''
 
 PLUNGE_WAVES_SHADER_CODE = '''\
-$HEADER$
-
 uniform float alpha;
 uniform float contrast;
 uniform float tex_col_mix;
 uniform float time;
 uniform vec2 center_pos;
+uniform vec2 win_pos;
 uniform vec2 resolution;
 uniform vec4 tint_ink;
 
@@ -316,7 +308,7 @@ const float ONE = 0.99999;
 
 void main(void)
 {
-  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy;
+  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy - win_pos;
   float len = length(pix_pos - center_pos);
   float col_comp = (sin(len / TEN - time * TEN) + ONE) / TEN;
   float dis = len / (TWO * min(resolution.x, resolution.y));
@@ -330,8 +322,6 @@ void main(void)
 '''
 
 WORM_WHOLE_SHADER_CODE = '''\
-$HEADER$
-
 uniform float alpha;
 uniform float contrast;
 uniform float tex_col_mix;
@@ -505,7 +495,12 @@ class ShadersMixin:
     def play_shader(self, shader_id: ShaderIdType) -> str:
         """ create new render context canvas and add it to the widget canvas to display shader output.
 
-        :param shader_id:       shader id.
+        :param shader_id:       shader id and internal data dict with either `shader_file` (preference) or
+                                `shader_code` key representing the shader code to use. A shader dict with the
+                                `shader_code` key is a fragment shader (w/o a vertex shader), that will be automatically
+                                prefixed with the Kivy fragment shader header file template, if the $HEADER$ placeholder
+                                is not included in the shader code (even if it is commented out, like in the following
+                                glsl code line: `#ifdef GL_ES   //$HEADER$`.
         :return:                "" if shader is running/playing or error message string.
         """
         # ensure window render context
@@ -529,7 +524,8 @@ class ShadersMixin:
                     shader.source = shader_file
                 else:
                     old_value = shader.fs
-                    shader.fs = shader_code
+                    hdr = "$HEADER$"    # Kivy header.fs file template placeholder
+                    shader.fs = ("" if hdr in shader_code else hdr) + shader_code
                 fail_reason = "" if shader.success else "shader.success is False"
             except Exception as ex:
                 fail_reason = f"exception {ex}"
@@ -602,7 +598,10 @@ class ShadersMixin:
 
         # .. then overwrite glsl arguments with dynamic user values
         for key, val in glsl_kwargs.items():
-            ren_ctx[key] = val() if callable(val) else val
+            try:
+                ren_ctx[key] = val() if callable(val) else val
+            except Exception as ex:
+                print(f"kivy_glsl.refresh_shader exception '{ex}' in arg {key} - ignored")
 
     def refresh_started_shaders(self):
         """ manually update all started_shaders. """
