@@ -90,7 +90,7 @@ sometimes this crashes can be prevented if the texture of the widget (or of the 
 in some cases additional to fetch the texture, the return value of the `texture2D` call has to be accessed at least once
 at the first render cycle.
 
-if an error occured then the `run_state` value of the shader id dict will be set to `'error'` - check the
+if an error occurred then the `run_state` value of the shader id dict will be set to `'error'` - check the
 `error_message` value of the shader id dict for more details on the error.
 
 
@@ -374,6 +374,7 @@ RENDER_SHAPES = (Ellipse, Rectangle, RoundedRectangle)
 SHADER_PARAMETER_MATCHER = re.compile(r"^uniform (float|vec2|vec4) ([a-z_]+);", re.M)  #: match uniform var declarations
 HIDDEN_SHADER_PARAMETERS = ('resolution', 'time', 'win_pos')   #: uniform vars that are not editable by the user
 
+
 def shader_parameter_alias(shader_code: str, arg_name: str) -> str:
     """ check for alias for the passed shader argument name in the passed shader code.
 
@@ -507,8 +508,8 @@ class ShadersMixin:
             shader_id['rectangle'] = shape(pos=self.pos, size=self.size)
 
         shader = ren_ctx.shader
+        shader_file = shader_id['shader_file']
         try:
-            shader_file = shader_id['shader_file']
             if shader_file:
                 old_value = shader.source
                 shader.source = shader_file
@@ -578,10 +579,6 @@ class ShadersMixin:
                                 glsl code line: `#ifdef GL_ES   //$HEADER$`.
         :return:                "" if shader is running/playing or error message string.
         """
-        # ensure window render context
-        # noinspection PyUnresolvedReferences
-        #import kivy.core.window     # type: ignore # noqa: F401 # pylint: disable=unused-import, import-outside-toplevel
-
         add_to = shader_id['add_to']
         update_freq = shader_id['update_freq']
         try:
