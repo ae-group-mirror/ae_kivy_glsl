@@ -2,8 +2,8 @@
 add glsl shaders to your kivy widget
 ====================================
 
-this ae namespace portion provides the mixin class :class:`ShadersMixin` that can be combined with any Kivy widget for
-to display GLSL-/shader-based graphics, gradients and animations.
+this ae namespace portion provides the mixin class :class:`ShadersMixin` that can be combined with any Kivy widget to
+display GLSL-/shader-based graphics, gradients and animations.
 
 additionally some :ref:`built-in shaders` are integrated into this portion. more shader examples can be found in the
 glsl sub-folder of the `GlslTester <https://github.com/AndiEcker/glsl_tester>`_ demo application.
@@ -22,7 +22,7 @@ layout with a shader::
     class MyBoxLayoutWithShader(BoxLayout, ShadersMixin):
 
 
-Alternatively you can declare a your shader-widget as a new kv rule within a kv file::
+alternatively you can declare a your shader-widget as a new kv rule within a kv file::
 
     <MyBoxLayoutWithShader@BoxLayout+ShadersMixin>
 
@@ -32,7 +32,7 @@ to register a shader, call the :meth:`ShadersMixin.add_shader` method::
     shader_id = widget_instance.add_shader()
 
 
-By default :meth:`~ShadersMixin.add_shader` is using the built-in
+by default :meth:`~ShadersMixin.add_shader` is using the built-in
 :data:`plasma hearts shader <PLASMA_HEARTS_SHADER_CODE>`, provided by this portion. the next example is instead using
 the built-in :data:`plunge waves shader <PLUNGE_WAVES_SHADER_CODE>`::
 
@@ -41,7 +41,7 @@ the built-in :data:`plunge waves shader <PLUNGE_WAVES_SHADER_CODE>`::
     widget_instance.add_shader(shader_code=BUILT_IN_SHADERS['plunge_waves'])
 
 
-Alternatively you can use your own shader code by specifying it on call of the method :meth:`~ShadersMixin.add_shader`
+alternatively you can use your own shader code by specifying it on call of the method :meth:`~ShadersMixin.add_shader`
 either as code block string to the `paramref:`~ShadersMixin.add_shader.shader_code` argument or as file name to the
 `paramref:`~ShadersMixin.add_shader.shader_file` argument.
 
@@ -50,7 +50,7 @@ the refreshing frequency can be specified via the :paramref:`~ShadersMixin.add_s
 to disable the automatic creation of a timer event pass a zero value to this argument.
 
 .. hint::
-    The demo apps `ComPartY <https://gitlab.com/ae-group/comparty>`_ and
+    the demo apps `ComPartY <https://gitlab.com/ae-group/comparty>`_ and
     `GlslTester <https://github.com/AndiEcker/glsl_tester>`_ are disabling the automatic timer event
     for each shader and using instead a Kivy clock timer to update the frames of all active shaders.
 
@@ -62,7 +62,7 @@ examples demonstrates the deletion of a shader by calling the :meth:`~ShadersMix
 
 
 .. note::
-    You can activate multiple shaders for the same widget. the visibility and intensity of each shader depends then on
+    you can activate multiple shaders for the same widget. the visibility and intensity of each shader depends then on
     the implementation of the shader codes and the values of the input arguments (especially `alpha` and `tex_col_mix`)
     for each shader (see parameter :paramref:`~ShadersMixin.add_shader.glsl_dyn_args`).
 
@@ -107,7 +107,7 @@ the animated :data:`plasma hearts shader <PLASMA_HEARTS_SHADER_CODE>` is inspire
 https://github.com/kivy/kivy/blob/master/examples/shader/plasma.py.
 
 .. hint::
-    The `GlslTester <https://github.com/AndiEcker/glsl_tester>`_ and `ComPartY <https://gitlab.com/ae-group/comparty>`_
+    the `GlslTester <https://github.com/AndiEcker/glsl_tester>`_ and `ComPartY <https://gitlab.com/ae-group/comparty>`_
     applications are demonstrating the usage of this portion.
 
 the literals of the built-in shaders got converted into constants, following the recommendations given in the accepted
@@ -127,8 +127,10 @@ from kivy.properties import ListProperty                        # type: ignore #
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.2.8'
+__version__ = '0.2.9'
 
+
+DEFAULT_FPS = 30.0                                              #: default frames-per-second
 
 ShaderIdType = Dict[str, Any]                                   #: shader internal data and id
 
@@ -410,7 +412,6 @@ class ShadersMixin:
     canvas: Any
     center_x: float
     center_y: float
-    dpo: Callable
     fbind: Callable
     parent: Any
     pos: list
@@ -427,10 +428,10 @@ class ShadersMixin:
 
     def add_shader(self, add_to: str = '',
                    shader_code: str = PLASMA_HEARTS_SHADER_CODE, shader_file: str = "",
-                   start_time: Optional[float] = 0.0, update_freq: float = 30.0,
+                   start_time: Optional[float] = 0.0, update_freq: float = DEFAULT_FPS,
                    run_state: str = 'running', render_shape: Union[Any, str] = Rectangle,
                    **glsl_dyn_args) -> ShaderIdType:
-        """ create new render context canvas and add it.
+        """ add/register a new shader for the mixing-in widget.
 
         :param add_to:          '' to add to current canvas, 'before' and 'after' to the before/after canvas of
                                 the widget instance mixed-into. if the canvas does not exist then the shaders
@@ -438,10 +439,9 @@ class ShadersMixin:
         :param shader_code:     fragment shader code block or key of BUILT_IN_SHADERS dict if first character is '='.
                                 this argument will be ignored if :paramref:`~add_shader.shader_file` is not empty.
         :param shader_file:     filename with the glsl shader code (with “–VERTEX” or “–FRAGMENT” sections) to load.
-        :param start_time:      base/start time. passing the default value zero is syncing the `time` glsl parameter
-                                of this shader with :meth:`kivy.clock.Clock.get_boottime()`.
-                                pass None to initialize this argument to the current Clock boot time; this
-                                way the `time` glsl argument will start by zero.
+        :param start_time:      base/start time. passing the default value zero is syncing the `time` glsl parameter of
+                                of this shader with :meth:`kivy.clock.Clock.get_boottime()`. pass ``None`` to initialize
+                                this argument to the current Clock boot time, to start the `time` glsl argument at zero.
         :param update_freq:     shader render update frequency. pass 0.0 to disable creation of an update timer.
         :param run_state:       optional shader run state (default='running'), pass 'paused'/'error' to not run it.
         :param render_shape:    pass one of the supported shapes (:data:`RENDER_SHAPES`) either as shape class or str.
@@ -468,7 +468,7 @@ class ShadersMixin:
                                 the glsl shader.
 
                                 .. note::
-                                    Don't pass `int` values because some renderer will interpret them as `0.0`.
+                                    don't pass `int` values because some renderer will interpret them as `0.0`.
 
         :return:                index (id) of the created/added render context.
         """
@@ -483,7 +483,7 @@ class ShadersMixin:
                          shader_code=shader_code, shader_file=shader_file,
                          start_time=start_time, update_freq=update_freq, glsl_dyn_args=glsl_dyn_args)
 
-        self.added_shaders.append(shader_id)
+        self.added_shaders.append(shader_id)    # register in ListProperty -> compile/add-to-canvas/... if running state
 
         return shader_id
 
@@ -550,7 +550,7 @@ class ShadersMixin:
             self.stop_shader(shader_id)
             shaders.remove(shader_id)
 
-    def next_tick(self, increment: float = 1 / 30.):
+    def next_tick(self, increment: float = 1 / DEFAULT_FPS):
         """ increment glsl `time` input argument if running_shaders get updated manually/explicitly by the app.
 
         :param increment:       delta in seconds for the next refresh of all running_shaders with a `time` constant.
@@ -651,8 +651,7 @@ class ShadersMixin:
             try:
                 ren_ctx[key] = val() if callable(val) else val
             except Exception as ex:
-                ret = f"kivy_glsl.refresh_shader exception '{ex}' in arg {key} - ignored"
-                self.dpo(ret)
+                ret += f"kivy_glsl.refresh_shader exception '{ex}' in arg {key}={val} - ignored!"
         return ret
 
     def _size_changed(self, *_args):
