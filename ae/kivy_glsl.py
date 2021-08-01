@@ -45,9 +45,9 @@ alternatively you can use your own shader code by specifying it on call of the m
 either as code block string to the `paramref:`~ShadersMixin.add_shader.shader_code` argument or as file name to the
 `paramref:`~ShadersMixin.add_shader.shader_file` argument.
 
-animation shaders like the built-in plunge waves and plasma hearts shaders need to be refreshed by a timer.
-the refreshing frequency can be specified via the :paramref:`~ShadersMixin.add_shader.update_freq` parameter.
-to disable the automatic creation of a timer event pass a zero value to this argument.
+animation shaders like the built-in plunge waves and plasma hearts shaders need to be refreshed by a timer. the
+refreshing frequency can be specified via the :paramref:`~ShadersMixin.add_shader.update_freq` parameter. to disable the
+automatic creation of a timer event pass a zero value to this argument.
 
 .. hint::
     the demo apps `ComPartY <https://gitlab.com/ae-group/comparty>`_ and
@@ -70,7 +70,7 @@ examples demonstrates the deletion of a shader by calling the :meth:`~ShadersMix
 shader compilation errors and renderer crashes
 ----------------------------------------------
 
-On some devices (mostly on Android) the shader script does not compile. the success property of Kivy's shader class
+on some devices (mostly on Android) the shader script does not compile. the success property of Kivy's shader class
 is then set to False and an error message like the following gets printed on to the console output::
 
     [ERROR  ] [Shader      ] <fragment> failed to compile (gl:0)
@@ -97,7 +97,7 @@ if an error occurred then the `run_state` value of the shader id dict will be se
 built-in shaders
 ----------------
 
-The :data:`circled alpha shader <CIRCLED_ALPHA_SHADER_CODE>` is a simple gradient pixel shader without any time-based
+the :data:`circled alpha shader <CIRCLED_ALPHA_SHADER_CODE>` is a simple gradient pixel shader without any time-based
 animations.
 
 the :data:`plunge waves shader <PLUNGE_WAVES_SHADER_CODE>` is animated and inspired by the kivy pulse shader example
@@ -127,7 +127,7 @@ from kivy.properties import ListProperty                        # type: ignore #
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.2.9'
+__version__ = '0.2.10'
 
 
 DEFAULT_FPS = 30.0                                              #: default frames-per-second
@@ -612,8 +612,8 @@ class ShadersMixin:
 
     def _pos_changed(self, *_args):
         """ pos changed event handler. """
-        for ren in self.running_shaders:
-            ren['rectangle'].pos = self.to_window(*self.pos)
+        for shader_id in self.running_shaders:
+            shader_id['rectangle'].pos = self.to_window(*self.pos)
 
     def _refresh_glsl(self, shader_id: ShaderIdType, _dt: float):
         """ timer/clock event handler to animate and sync one canvas shader. """
@@ -656,8 +656,8 @@ class ShadersMixin:
 
     def _size_changed(self, *_args):
         """ size changed event handler. """
-        for ren in self.running_shaders:
-            ren['rectangle'].size = self.size
+        for shader_id in self.running_shaders:
+            shader_id['rectangle'].size = self.size
 
     def stop_shader(self, shader_id: ShaderIdType, set_run_state: bool = True):
         """ stop shader by removing it from started shaders.
@@ -688,8 +688,8 @@ class ShadersMixin:
 
     def update_shaders(self):
         """ stop/unbind all shaders, then restart/bind the shaders having their `run_state` as `'running'`. """
-        for shader in reversed(self.running_shaders):
-            self.stop_shader(shader, set_run_state=False)
+        for shader_id in reversed(self.running_shaders):
+            self.stop_shader(shader_id, set_run_state=False)
 
         bound = self._pos_fbind_uid
         if self.added_shaders and self.parent:
