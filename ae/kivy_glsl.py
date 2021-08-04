@@ -127,7 +127,7 @@ from kivy.properties import ListProperty                        # type: ignore #
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.2.10'
+__version__ = '0.2.11'
 
 
 DEFAULT_FPS = 30.0                                              #: default frames-per-second
@@ -200,7 +200,6 @@ void main(void)
 
 COLORED_SMOKE_SHADER_CODE = '''\
 uniform float alpha;
-uniform float contrast;
 uniform float tex_col_mix;
 uniform float time;
 uniform vec2 center_pos;
@@ -250,7 +249,7 @@ void main() {
  float q = fbm(p - time * 0.12);
  float speed = 3.9 * time * mouse.y / resolution.y;
  vec2 r = vec2(fbm(p + q + speed - p.x - p.y), fbm(p + q - speed));
- vec3 col = (mix(c1, c2, fbm(p + r)) + mix(c3, c4, r.y) - mix(c5, c6, r.x)) * cos(contrast * pix_pos.y);
+ vec3 col = (mix(c1, c2, fbm(p + r)) + mix(c3, c4, r.y) - mix(c5, c6, r.x)) * cos(pix_pos.y);
  col *= ONE - pix_pos.y;
  if (tex_col_mix != 0.0) {
   vec4 tex = texture2D(texture0, tex_coord0);
@@ -316,9 +315,9 @@ const float ONE = 0.99999;
 
 void main(void)
 {
-  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy - win_pos;
-  float len = length(pix_pos - (center_pos - win_pos));
-  float col_comp = (sin(len / TEN - time * TEN) + ONE) / TEN;
+  vec2 pix_pos = (frag_modelview_mat * gl_FragCoord).xy;
+  float len = length(pix_pos - center_pos);
+  float col_comp = (sin(len / TEN - mod(time, TEN) * TEN) + ONE) / TEN;
   float dis = len / (TWO * min(resolution.x, resolution.y));
   vec4 col = tint_ink / vec4(col_comp, col_comp, col_comp, dis / (ONE / TEN + contrast)) / TEN;
   if (tex_col_mix != 0.0) {
@@ -637,11 +636,11 @@ class ShadersMixin:
 
         # first set the defaults for glsl fragment shader input args (uniforms)
         glsl_kwargs = shader_id['glsl_dyn_args']
-        ren_ctx['alpha'] = 0.999999
-        ren_ctx['contrast'] = 0.69
+        ren_ctx['alpha'] = 0.693
+        ren_ctx['contrast'] = 0.696
         ren_ctx['win_pos'] = list(map(float, self.to_window(*self.pos)))
         ren_ctx['resolution'] = list(map(float, self.size))
-        ren_ctx['tex_col_mix'] = 0.69
+        ren_ctx['tex_col_mix'] = 0.699
         if not callable(glsl_kwargs.get('time')):
             ren_ctx['time'] = Clock.get_boottime() - start_time
 
@@ -694,13 +693,14 @@ class ShadersMixin:
         bound = self._pos_fbind_uid
         if self.added_shaders and self.parent:
             for shader_id in self.added_shaders:
+                err_msg = ""
                 if shader_id['run_state'] == 'running':
                     err_msg = self.play_shader(shader_id)
                     if not err_msg:
                         err_msg = self.refresh_shader(shader_id)
-                    if err_msg:
-                        shader_id['error_message'] = err_msg
-                        shader_id['run_state'] = 'error'
+                shader_id['error_message'] = err_msg
+                if err_msg:
+                    shader_id['run_state'] = 'error'
             if not bound:
                 self._pos_fbind_uid = self.fbind('pos', self._pos_changed)  # STRANGE: on_ event not bind-able -> ret==0
                 self._size_fbind_uid = self.fbind('size', self._size_changed)
