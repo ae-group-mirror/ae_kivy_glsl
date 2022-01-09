@@ -1,5 +1,5 @@
 """ unit tests """
-from tests.conftest import skip_gitlab_ci
+from conftest import skip_gitlab_ci
 
 from kivy.uix.boxlayout import BoxLayout
 

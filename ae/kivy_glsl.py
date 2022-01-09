@@ -127,7 +127,7 @@ from kivy.properties import ListProperty                        # type: ignore #
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.2.11'
+__version__ = '0.3.11'
 
 
 DEFAULT_FPS = 30.0                                              #: default frames-per-second
@@ -420,7 +420,7 @@ class ShadersMixin:
 
     # attributes
     added_shaders = ListProperty()                  #: list of shader-ids/kwarg-dicts for each shader
-    running_shaders: List[ShaderIdType] = list()    #: list/pool of active/running shaders/render-contexts
+    running_shaders: List[ShaderIdType] = []        #: list/pool of active/running shaders/render-contexts
 
     _pos_fbind_uid: int = 0
     _size_fbind_uid: int = 0
@@ -592,7 +592,7 @@ class ShadersMixin:
             shader_id.update(added_to=added_to, render_ctx=ren_ctx)
 
             if not self.running_shaders:
-                self.running_shaders = list()  # create attribute on this instance (class attr untouched as emtpy list)
+                self.running_shaders = []      # create attribute on this instance (class attr untouched as emtpy list)
             self.running_shaders.append(shader_id)
 
             if update_freq:
