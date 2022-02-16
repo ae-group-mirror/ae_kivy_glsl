@@ -127,7 +127,7 @@ from kivy.properties import ListProperty                        # type: ignore #
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.3.11'
+__version__ = '0.3.12'
 
 
 DEFAULT_FPS = 30.0                                              #: default frames-per-second
@@ -476,7 +476,7 @@ class ShadersMixin:
         if 'center_pos' not in glsl_dyn_args:
             glsl_dyn_args['center_pos'] = lambda: (self.center_x, self.center_y)
         if 'tint_ink' not in glsl_dyn_args:
-            glsl_dyn_args['tint_ink'] = (0.546, 0.546, 0.546, 1.0)    # colors * shader_code.TWO ~= (1.0, 1.0, 1.0)
+            glsl_dyn_args['tint_ink'] = [0.546, 0.546, 0.546, 1.0]  # colors * shader_code.TWO ~= [1.0, 1.0, 1.0]
 
         shader_id = dict(add_to=add_to, run_state=run_state, render_shape=render_shape,
                          shader_code=shader_code, shader_file=shader_file,
