@@ -127,7 +127,7 @@ from kivy.properties import ListProperty                        # type: ignore #
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.3.12'
+__version__ = '0.3.13'
 
 
 DEFAULT_FPS = 30.0                                              #: default frames-per-second
