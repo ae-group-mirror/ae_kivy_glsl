@@ -22,7 +22,7 @@ layout with a shader::
     class MyBoxLayoutWithShader(ShadersMixin, BoxLayout):
 
 
-alternatively you can declare a your shader-widget as a new kv rule within a kv file::
+alternatively you can declare a shader for your widget as a new kv rule within a kv file::
 
     <MyBoxLayoutWithShader@ShadersMixin+BoxLayout>
 
@@ -128,7 +128,7 @@ from kivy.properties import ListProperty                        # type: ignore #
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.3.14'
+__version__ = '0.3.15'
 
 
 DEFAULT_FPS = 30.0                                              #: default frames-per-second
@@ -378,7 +378,7 @@ HIDDEN_SHADER_PARAMETERS = ('resolution', 'time', 'win_pos')   #: uniform vars t
 
 
 def shader_parameter_alias(shader_code: str, arg_name: str) -> str:
-    """ check for alias for the passed shader argument name in the passed shader code.
+    """ check for alias for the passed shader argument name in the specified shader code.
 
     :param shader_code:     shader code to determine the parameter alias names (from comment of uniform declaration).
     :param arg_name:        shader arg name.
@@ -394,12 +394,12 @@ def shader_parameter_alias(shader_code: str, arg_name: str) -> str:
 
 
 def shader_parameters(shader_code: str) -> Tuple[str, ...]:
-    """ shader arg names of the shader code in the passed shader code.
+    """ shader arg names of the shader code in the specified shader code.
 
     :param shader_code:     shader code from which to determine the declared uniform parameter names.
     :return:                tuple of shader arg names of the shader code passed into the argument
                             :paramref:`~shader_parameters.shader_code`, plus the `start_time` argument which controls,
-                            independent from to be included in the shader code, how the `time` argument get prepared in
+                            independent of to be included in the shader code, how the `time` argument get prepared in
                             each render frame (see also :paramref:`~ae.kivy_glsl.ShadersMixin.add_shader.start_time`).
     """
     return ('start_time', ) + tuple(nam for typ, nam in re.findall(SHADER_PARAMETER_MATCHER, shader_code)
@@ -410,8 +410,7 @@ class ShadersMixin:
     """ shader mixin base class """
     # abstract attributes provided by the Widget instance mixed into
     canvas: Any
-    center_x: float
-    center_y: float
+    center: Tuple[float, float]
     fbind: Callable
     parent: Any
     pos: list
@@ -439,7 +438,7 @@ class ShadersMixin:
         :param shader_code:     fragment shader code block or key of BUILT_IN_SHADERS dict if first character is '='.
                                 this argument will be ignored if :paramref:`~add_shader.shader_file` is not empty.
         :param shader_file:     filename with the glsl shader code (with “–VERTEX” or “–FRAGMENT” sections) to load.
-        :param start_time:      base/start time. passing the default value zero is syncing the `time` glsl parameter of
+        :param start_time:      base/start time. passing the default value zero is syncing the `time` glsl parameter
                                 of this shader with :meth:`kivy.clock.Clock.get_boottime()`. pass ``None`` to initialize
                                 this argument to the current Clock boot time, to start the `time` glsl argument at zero.
         :param update_freq:     shader render update frequency. pass 0.0 to disable creation of an update timer.
@@ -475,7 +474,7 @@ class ShadersMixin:
         if start_time is None:
             start_time = Clock.get_boottime()
         if 'center_pos' not in glsl_dyn_args:
-            glsl_dyn_args['center_pos'] = lambda: (self.center_x, self.center_y)
+            glsl_dyn_args['center_pos'] = lambda: self.to_window(*self.center)
         if 'tint_ink' not in glsl_dyn_args:
             glsl_dyn_args['tint_ink'] = [0.546, 0.546, 0.546, 1.0]  # colors * shader_code.TWO ~= [1.0, 1.0, 1.0]
 
@@ -639,7 +638,7 @@ class ShadersMixin:
         glsl_kwargs = shader_id['glsl_dyn_args']
         ren_ctx['alpha'] = 0.693
         ren_ctx['contrast'] = 0.696
-        ren_ctx['win_pos'] = list(map(float, self.pos))
+        ren_ctx['win_pos'] = list(map(float, self.to_window(*self.pos)))
         ren_ctx['resolution'] = list(map(float, self.size))
         ren_ctx['tex_col_mix'] = 0.699
         if not callable(glsl_kwargs.get('time')):

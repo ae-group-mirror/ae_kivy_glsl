@@ -1,12 +1,12 @@
 <!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae.ae V0.3.90 -->
 <!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.tpl_namespace_root V0.3.12 -->
-# kivy_glsl 0.3.14
+# kivy_glsl 0.3.15
 
 [![GitLab develop](https://img.shields.io/gitlab/pipeline/ae-group/ae_kivy_glsl/develop?logo=python)](
     https://gitlab.com/ae-group/ae_kivy_glsl)
 [![LatestPyPIrelease](
-    https://img.shields.io/gitlab/pipeline/ae-group/ae_kivy_glsl/release0.3.13?logo=python)](
-    https://gitlab.com/ae-group/ae_kivy_glsl/-/tree/release0.3.13)
+    https://img.shields.io/gitlab/pipeline/ae-group/ae_kivy_glsl/release0.3.14?logo=python)](
+    https://gitlab.com/ae-group/ae_kivy_glsl/-/tree/release0.3.14)
 [![PyPIVersions](https://img.shields.io/pypi/v/ae_kivy_glsl)](
     https://pypi.org/project/ae-kivy-glsl/#history)
 
