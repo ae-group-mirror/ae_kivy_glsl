@@ -87,8 +87,10 @@ of the `error_message` key of the shader id dict for more details on the error.
 in other cases the shader code compiles fine but then the renderer is crashing in the vbo.so library and w/o
 printing any Python traceback to the console - see also `this Kivy issues <https://github.com/kivy/kivy/issues/6627>`_).
 
-if the crash only happens on some Adreno GPUs then see issues `https://github.com/kivy/python-for-android/issues/2723`_
-and `https://github.com/kivy/kivy/issues/8080`_ and a possible fix in `https://github.com/kivy/kivy/pull/8098`_.
+if the crash only happens on some Adreno GPUs then see issues
+`p4a #2723 <https://github.com/kivy/python-for-android/issues/2723>`_
+and `kivy #8080 <https://github.com/kivy/kivy/issues/8080>`_ and a possible fix in
+`kivy #8098 <https://github.com/kivy/kivy/pull/8098>`_.
 sometimes these type of crashes can be prevented if the texture of the widget (or of the last shader) gets fetched
 (w/ the function texture2D(texture0, tex_coord0)) - even if it is not used for the final gl_FragColor output variable.
 in some cases additional to fetch the texture, the return value of the `texture2D` call has to be accessed at least once
@@ -128,7 +130,7 @@ from kivy.properties import ListProperty                        # type: ignore #
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.3.15'
+__version__ = '0.3.16'
 
 
 DEFAULT_FPS = 30.0                                              #: default frames-per-second
