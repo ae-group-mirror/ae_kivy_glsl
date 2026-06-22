@@ -1,18 +1,18 @@
 """
-add glsl shaders to your kivy widget
+add GLSL shaders to your kivy widget
 ====================================
 
 this ae namespace portion provides the mixin class :class:`ShadersMixin` that can be combined with any Kivy widget to
 display GLSL-/shader-based graphics, gradients and animations.
 
 additionally some :ref:`built-in shaders` are integrated into this portion. more shader examples can be found in the
-glsl sub-folder of the `GlslTester <https://github.com/AndiEcker/glsl_tester>`_ demo application.
+GLSL sub-folder of the `GlslTester <https://github.com/AndiEcker/glsl_tester>`_ demo application.
 
 
 usage of ShadersMixin class
 ---------------------------
 
-to add the :class:`ShadersMixin` mixin class to a Kivy widget in your python code file you have to specify it in the
+to add the :class:`ShadersMixin` mixin class to a Kivy widget in your Python code file you have to specify it in the
 declaration of your widget class. the following example is extending Kivy's :class:`~kivy.uix.boxlayout.BoxLayout`
 layout with a shader::
 
@@ -74,7 +74,7 @@ on some devices (mostly on Android) the shader script does not compile. the succ
 is then set to False and an error message like the following gets printed on to the console output::
 
     [ERROR  ] [Shader      ] <fragment> failed to compile (gl:0)
-    [INFO   ] [Shader      ] fragment shader: <b"0:27(6): error: ....
+    [INFO   ] [Shader      ] fragment shader: 0:27(6): error: ....
 
 some common failure reasons are:
 
@@ -91,8 +91,9 @@ if the crash only happens on some Adreno GPUs then see issues
 `p4a #2723 <https://github.com/kivy/python-for-android/issues/2723>`_
 and `kivy #8080 <https://github.com/kivy/kivy/issues/8080>`_ and a possible fix in
 `kivy #8098 <https://github.com/kivy/kivy/pull/8098>`_.
+
 sometimes these type of crashes can be prevented if the texture of the widget (or of the last shader) gets fetched
-(w/ the function texture2D(texture0, tex_coord0)) - even if it is not used for the final gl_FragColor output variable.
+(w/ the function texture2D(texture0, tex_coord0)). even if it is not used for the final gl_FragColor output variable.
 in some cases additional to fetch the texture, the return value of the `texture2D` call has to be accessed at least once
 at the first render cycle.
 
@@ -130,7 +131,7 @@ from kivy.properties import ListProperty                        # type: ignore #
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.3.16'
+__version__ = '0.3.17'
 
 
 DEFAULT_FPS = 30.0                                              #: default frames-per-second
@@ -366,9 +367,10 @@ void main(void){
 }
 '''
 
-BUILT_IN_SHADERS = dict(
-    circled_alpha=CIRCLED_ALPHA_SHADER_CODE, colored_smoke=COLORED_SMOKE_SHADER_CODE, fire_storm=FIRE_STORM_SHADER_CODE,
-    plasma_hearts=PLASMA_HEARTS_SHADER_CODE, plunge_waves=PLUNGE_WAVES_SHADER_CODE, worm_whole=WORM_WHOLE_SHADER_CODE)
+BUILT_IN_SHADERS = {
+    'circled_alpha': CIRCLED_ALPHA_SHADER_CODE, 'colored_smoke': COLORED_SMOKE_SHADER_CODE,
+    'fire_storm': FIRE_STORM_SHADER_CODE, 'plasma_hearts': PLASMA_HEARTS_SHADER_CODE,
+    'plunge_waves': PLUNGE_WAVES_SHADER_CODE, 'worm_whole': WORM_WHOLE_SHADER_CODE}
 """ dict of built-in shader code blocks - key specifies shader in :paramref:`~ShadersMixin.add_shader.shader_code`. """
 
 RENDER_SHAPES = (Ellipse, Rectangle, RoundedRectangle)
@@ -379,7 +381,7 @@ SHADER_PARAMETER_MATCHER = re.compile(r"^uniform (float|vec2|vec4) ([a-z_]+);", 
 HIDDEN_SHADER_PARAMETERS = ('resolution', 'time', 'win_pos')   #: uniform vars that are not editable by the user
 
 
-def shader_parameter_alias(shader_code: str, arg_name: str) -> str:
+def shader_parameter_alias(shader_code: str, arg_name: str) -> str:     # pragma: no cover
     """ check for alias for the passed shader argument name in the specified shader code.
 
     :param shader_code:     shader code to determine the parameter alias names (from comment of uniform declaration).
@@ -395,7 +397,7 @@ def shader_parameter_alias(shader_code: str, arg_name: str) -> str:
     return arg_name
 
 
-def shader_parameters(shader_code: str) -> Tuple[str, ...]:
+def shader_parameters(shader_code: str) -> Tuple[str, ...]:         # pragma: no cover
     """ shader arg names of the shader code in the specified shader code.
 
     :param shader_code:     shader code from which to determine the declared uniform parameter names.
@@ -408,7 +410,7 @@ def shader_parameters(shader_code: str) -> Tuple[str, ...]:
                                     if nam not in HIDDEN_SHADER_PARAMETERS)
 
 
-class ShadersMixin:
+class ShadersMixin:                                                 # pragma: no cover
     """ shader mixin base class """
     # abstract attributes provided by the Widget instance mixed into
     canvas: Any
@@ -427,6 +429,7 @@ class ShadersMixin:
     _pos_fbind_uid: int = 0
     _size_fbind_uid: int = 0
 
+    # pylint: disable=too-many-arguments,too-many-positional-arguments
     def add_shader(self, add_to: str = '',
                    shader_code: str = PLASMA_HEARTS_SHADER_CODE, shader_file: str = "",
                    start_time: Optional[float] = 0.0, update_freq: float = DEFAULT_FPS,
@@ -439,16 +442,16 @@ class ShadersMixin:
                                 render context will be set as a current canvas.
         :param shader_code:     fragment shader code block or key of BUILT_IN_SHADERS dict if first character is '='.
                                 this argument will be ignored if :paramref:`~add_shader.shader_file` is not empty.
-        :param shader_file:     filename with the glsl shader code (with “–VERTEX” or “–FRAGMENT” sections) to load.
-        :param start_time:      base/start time. passing the default value zero is syncing the `time` glsl parameter
+        :param shader_file:     filename with the GLSL shader code (with “–VERTEX” or “–FRAGMENT” sections) to load.
+        :param start_time:      base/start time. passing the default value zero is syncing the `time` GLSL parameter
                                 of this shader with :meth:`kivy.clock.Clock.get_boottime()`. pass ``None`` to initialize
-                                this argument to the current Clock boot time, to start the `time` glsl argument at zero.
+                                this argument to the current Clock boot time, to start the `time` GLSL argument at zero.
         :param update_freq:     shader render update frequency. pass 0.0 to disable creation of an update timer.
-        :param run_state:       optional shader run state (default='running'), pass 'paused'/'error' to not run it.
+        :param run_state:       optional shader run state (default='running'), pass 'paused' / 'error' to not run it.
         :param render_shape:    pass one of the supported shapes (:data:`RENDER_SHAPES`) either as shape class or str.
         :param glsl_dyn_args:   extra/user dynamic shader parameters, depending on the used shader code. the keys
-                                of this dict are the names of the corresponding glsl input variables in your shader
-                                code. the built-in shaders (provided by this module) providing the following glsl
+                                of this dict are the names of the corresponding GLSL input variables in your shader
+                                code. the built-in shaders (provided by this module) providing the following GLSL
                                 input variables:
 
                                 * `'alpha'`: opacity (float, 0.0 - 1.0).
@@ -466,7 +469,7 @@ class ShadersMixin:
 
                                 pass a callable to provide a dynamic/current value, which will be called on
                                 each rendering frame without arguments and the return value will be passed into
-                                the glsl shader.
+                                the GLSL shader.
 
                                 .. note::
                                     don't pass `int` values because some renderer will interpret them as `0.0`.
@@ -480,20 +483,21 @@ class ShadersMixin:
         if 'tint_ink' not in glsl_dyn_args:
             glsl_dyn_args['tint_ink'] = [0.546, 0.546, 0.546, 1.0]  # colors * shader_code.TWO ~= [1.0, 1.0, 1.0]
 
-        shader_id = dict(add_to=add_to, run_state=run_state, render_shape=render_shape,
-                         shader_code=shader_code, shader_file=shader_file,
-                         start_time=start_time, update_freq=update_freq, glsl_dyn_args=glsl_dyn_args)
+        shader_id = {'add_to': add_to, 'run_state': run_state, 'render_shape': render_shape, 'shader_code': shader_code,
+                     'shader_file': shader_file, 'start_time': start_time, 'update_freq': update_freq,
+                     'glsl_dyn_args': glsl_dyn_args}
 
         self.added_shaders.append(shader_id)    # register in ListProperty -> compile/add-to-canvas/... if running state
 
         return shader_id
 
     def _compile_shader(self, shader_id: ShaderIdType) -> RenderContext:
-        """ try to compile glsl shader file/code - raise ValueError if compilation failed.
+        """ compile GLSL shader file/code.
 
         :param shader_id:       shader id (internal data dict with either `shader_file` (preference) or
                                 `shader_code` key representing the shader code to use).
         :return:                kivy/glsl render context with the compiled shader attached to it.
+        :raises ValueError:     if compilation failed (render shape is not supported).
         """
         ren_ctx = RenderContext(use_parent_modelview=True, use_parent_projection=True,
                                 use_parent_frag_modelview=True)
@@ -505,7 +509,7 @@ class ShadersMixin:
                         shape = sha
                         break
                 else:
-                    ValueError(f"render shape {shape} is not supported")
+                    raise ValueError(f"render shape {shape} is not supported")
             shader_id['rectangle'] = shape(pos=self.pos, size=self.size)
 
         shader = ren_ctx.shader
@@ -523,7 +527,7 @@ class ShadersMixin:
                 shader.fs = ("" if hdr in shader_code else hdr) + shader_code
             fail_reason = "" if shader.success else "shader.success is False"
 
-        except Exception as ex:
+        except Exception as ex:     # pylint: disable=broad-exception-caught
             fail_reason = f"exception {ex}"
             old_value = UNSET
 
@@ -552,7 +556,7 @@ class ShadersMixin:
             shaders.remove(shader_id)
 
     def next_tick(self, increment: float = 1 / DEFAULT_FPS):
-        """ increment glsl `time` input argument if running_shaders get updated manually/explicitly by the app.
+        """ increment GLSL `time` input argument if running_shaders get updated manually/explicitly by the app.
 
         :param increment:       delta in seconds for the next refresh of all running_shaders with a `time` constant.
         """
@@ -577,7 +581,7 @@ class ShadersMixin:
                                 `shader_code` key is a fragment shader (w/o a vertex shader), that will be automatically
                                 prefixed with the Kivy fragment shader header file template, if the $HEADER$ placeholder
                                 is not included in the shader code (even if it is commented out, like in the following
-                                glsl code line: ``#ifdef GL_ES   //$HEADER$``).
+                                GLSL code line: ``#ifdef GL_ES   //$HEADER$``).
         :return:                "" if shader is running/playing or error message string.
         """
         add_to = shader_id['add_to']
@@ -600,7 +604,7 @@ class ShadersMixin:
             if update_freq:
                 shader_id['timer'] = Clock.schedule_interval(partial(self._refresh_glsl, shader_id), 1 / update_freq)
 
-        except (ValueError, Exception) as ex:
+        except (ValueError, Exception) as ex:   # pylint: disable=broad-exception-caught
             err_msg = f"ShadersMixin.play_shader: shader start error - {ex}"
             shader_id['error_message'] = err_msg
             shader_id['run_state'] = 'error'
@@ -628,7 +632,7 @@ class ShadersMixin:
     def refresh_shader(self, shader_id: ShaderIdType) -> str:
         """ update the shader arguments for the current animation frame.
 
-        :param shader_id:       dict with render context, rectangle and glsl input arguments.
+        :param shader_id:       dict with render context, rectangle and GLSL input arguments.
         :return:                empty string if arguments got passed to the shader without errors, else error message.
         """
         ren_ctx = shader_id['render_ctx']
@@ -651,7 +655,7 @@ class ShadersMixin:
         for key, val in glsl_kwargs.items():
             try:
                 ren_ctx[key] = val() if callable(val) else val
-            except Exception as ex:
+            except Exception as ex:     # pylint: disable=broad-exception-caught
                 ret += f"kivy_glsl.refresh_shader exception '{ex}' in arg {key}={val} - ignored!"
         return ret
 

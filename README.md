@@ -1,16 +1,16 @@
-<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae.ae V0.3.90 -->
-<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.tpl_namespace_root V0.3.12 -->
-# kivy_glsl 0.3.16
+<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae.ae v0.3.104 -->
+<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.namespace_root_tpls v0.3.31 -->
+# kivy_glsl 0.3.17
 
 [![GitLab develop](https://img.shields.io/gitlab/pipeline/ae-group/ae_kivy_glsl/develop?logo=python)](
     https://gitlab.com/ae-group/ae_kivy_glsl)
 [![LatestPyPIrelease](
-    https://img.shields.io/gitlab/pipeline/ae-group/ae_kivy_glsl/release0.3.15?logo=python)](
-    https://gitlab.com/ae-group/ae_kivy_glsl/-/tree/release0.3.15)
+    https://img.shields.io/gitlab/pipeline/ae-group/ae_kivy_glsl/release0.3.17?logo=python)](
+    https://gitlab.com/ae-group/ae_kivy_glsl/-/tree/release0.3.17)
 [![PyPIVersions](https://img.shields.io/pypi/v/ae_kivy_glsl)](
     https://pypi.org/project/ae-kivy-glsl/#history)
 
->ae namespace module portion kivy_glsl: add glsl shaders to your kivy widget.
+>ae namespace module portion kivy_glsl: add GLSL shaders to your kivy widget.
 
 [![Coverage](https://ae-group.gitlab.io/ae_kivy_glsl/coverage.svg)](
     https://ae-group.gitlab.io/ae_kivy_glsl/coverage/index.html)
@@ -35,8 +35,8 @@
     https://pypi.org/project/ae-kivy-glsl/#files)
 
 
-## installation
 
+## installation
 
 execute the following command to install the
 ae.kivy_glsl module
@@ -54,13 +54,17 @@ following command in the root folder of this repository
 (ae_kivy_glsl):
 
 ```shell script
-pip install -e .[dev]
+pip install --editable .[dev]
 ```
 
-the last command will install this module portion, along with the tools you need
-to develop and run tests or to extend the portion documentation. to contribute only to the unit tests or to the
-documentation of this portion, replace the setup extras key `dev` in the above command with `tests` or `docs`
-respectively.
+this command installs this module portion project
+along with the necessary tools to modify the source code,
+run unit tests, and build documentation. to install only
+the dependencies required for a specific task,  replace
+`dev` with one of the following:
+
+    * `tests`: for contributing to the unit test suite
+    * `docs`: for maintaining and building documentation
 
 more detailed explanations on how to contribute to this project
 [are available here](
@@ -69,7 +73,9 @@ https://gitlab.com/ae-group/ae_kivy_glsl/-/blob/develop/CONTRIBUTING.rst)
 
 ## namespace portion documentation
 
-information on the features and usage of this portion are available at
+the documentation of the source code of this portion is available at
 [ReadTheDocs](
 https://ae.readthedocs.io/en/latest/_autosummary/ae.kivy_glsl.html
 "ae_kivy_glsl documentation").
+
+
