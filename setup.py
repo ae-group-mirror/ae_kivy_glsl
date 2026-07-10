@@ -76,7 +76,7 @@ setup_kwargs = {
     },
     'python_requires': '>=3.12',
     'url': 'https://gitlab.com/ae-group/ae_kivy_glsl',
-    'version': '0.3.17',
+    'version': '0.3.18',
     'zip_safe': True,
 }
 

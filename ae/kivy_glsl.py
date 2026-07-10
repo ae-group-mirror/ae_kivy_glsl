@@ -118,8 +118,9 @@ the literals of the built-in shaders got converted into constants, following the
 answer of `this SO question <https://stackoverflow.com/questions/20936086>`_.
 """
 import re
+from collections.abc import Callable
 from functools import partial
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any
 
 from kivy.clock import Clock                                    # type: ignore
 from kivy.factory import Factory                                # type: ignore
@@ -131,12 +132,12 @@ from kivy.properties import ListProperty                        # type: ignore #
 from ae.base import UNSET                                       # type: ignore
 
 
-__version__ = '0.3.17'
+__version__ = '0.3.18'
 
 
 DEFAULT_FPS = 30.0                                              #: default frames-per-second
 
-ShaderIdType = Dict[str, Any]                                   #: shader internal data and id
+ShaderIdType = dict[str, Any]                                   #: shader internal data and id
 
 # --- BUILT-IN SHADERS
 
@@ -397,7 +398,7 @@ def shader_parameter_alias(shader_code: str, arg_name: str) -> str:     # pragma
     return arg_name
 
 
-def shader_parameters(shader_code: str) -> Tuple[str, ...]:         # pragma: no cover
+def shader_parameters(shader_code: str) -> tuple[str, ...]:         # pragma: no cover
     """ shader arg names of the shader code in the specified shader code.
 
     :param shader_code:     shader code from which to determine the declared uniform parameter names.
@@ -414,7 +415,7 @@ class ShadersMixin:                                                 # pragma: no
     """ shader mixin base class """
     # abstract attributes provided by the Widget instance mixed into
     canvas: Any
-    center: Tuple[float, float]
+    center: tuple[float, float]
     fbind: Callable
     parent: Any
     pos: list
@@ -424,7 +425,7 @@ class ShadersMixin:                                                 # pragma: no
 
     # attributes
     added_shaders = ListProperty()                  #: list of shader-ids/kwarg-dicts for each shader
-    running_shaders: List[ShaderIdType] = []        #: list/pool of active/running shaders/render-contexts
+    running_shaders: list[ShaderIdType] = []        #: list/pool of active/running shaders/render-contexts
 
     _pos_fbind_uid: int = 0
     _size_fbind_uid: int = 0
@@ -432,8 +433,8 @@ class ShadersMixin:                                                 # pragma: no
     # pylint: disable=too-many-arguments,too-many-positional-arguments
     def add_shader(self, add_to: str = '',
                    shader_code: str = PLASMA_HEARTS_SHADER_CODE, shader_file: str = "",
-                   start_time: Optional[float] = 0.0, update_freq: float = DEFAULT_FPS,
-                   run_state: str = 'running', render_shape: Union[Any, str] = Rectangle,
+                   start_time: float | None = 0.0, update_freq: float = DEFAULT_FPS,
+                   run_state: str = 'running', render_shape: Any | str = Rectangle,
                    **glsl_dyn_args) -> ShaderIdType:
         """ add/register a new shader for the mixing-in widget.
 
